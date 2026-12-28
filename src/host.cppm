@@ -104,6 +104,9 @@ struct HostOptions {
     // What this user agreed to run (D-455): the file it is kept in, in their own directory (`user_agreements`); empty:
     // kept for this run alone. With a file, a service whose code is another than agreed to does not start.
     std::filesystem::path agreements;
+    // Whether a plugin may be a program of its own (a service). A program whose plugins are changed by whoever works there as
+    // it runs starts none: they are views and scripts.
+    bool programs = true;
     // Where the plugins the tool ships are laid: those need no agreement, as built-in ones need none.
     std::filesystem::path shipped;
     // What happened to a plugin — "enabled", "activated", "deactivated", "disabled", "refused", "failed", "reloaded" —
@@ -169,8 +172,9 @@ public:
     [[nodiscard]] const std::filesystem::path& project() const noexcept;
     // Its authors' bound, given after the host was made (the workbench's, once it governs).
     void bound_authors(std::function<openas::Cap(const openas::Actor& author)> cap);
-    // Who changed a plugin through its design (its design subject's edits): its author from now on.
-    void edited(std::string_view name, const openas::Actor& by);
+    // Who changed a plugin through its design (its design subject's edits): its author from now on, kept with the agreement to
+    // run it. None: whom its manifest names.
+    void edited(std::string_view name, const std::optional<openas::Actor>& by);
     // Told, beside HostOptions::told, what happened to a plugin ("activated", "reloaded" …): what shows a plugin's
     // view reads it again. Kept for the host's life.
     void on_change(std::function<void(std::string_view what, const PluginEntry& plugin)> told);

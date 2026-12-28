@@ -31,11 +31,16 @@ std::vector<meng::agent::NodeKind> kinds(std::string_view written_by, std::strin
     return out;
 }
 
+namespace {
+// What is hidden, built or fetched is no source.
+bool apart(std::string_view name) { return name.starts_with('.') || name == "target" || name == "node_modules"; }
+}  // namespace
+
 bool inside(std::string_view path) {
     if (path.empty() || path.front() == '/' || path.contains('\\') || path.contains(':')) return false;
     for (const auto part : std::views::split(path, '/')) {
         const std::string_view word(part.begin(), part.end());
-        if (word.empty() || word == "." || word == ".." || word.front() == '.') return false;
+        if (word.empty() || apart(word)) return false;
     }
     return true;
 }
@@ -45,9 +50,7 @@ Texts read(const std::filesystem::path& root) {
     std::error_code error;
     const std::filesystem::path on_disk = mcpplibs::os::fs::extended(root);
     for (auto file = std::filesystem::recursive_directory_iterator(on_disk, error); file != std::filesystem::recursive_directory_iterator(); file.increment(error)) {
-        // (What is built or fetched is no source.)
-        const std::string name = mcpplibs::os::fs::utf8(file->path().filename());
-        if (name.starts_with('.') || name == "target" || name == "node_modules") {
+        if (apart(mcpplibs::os::fs::utf8(file->path().filename()))) {
             if (file->is_directory(error)) file.disable_recursion_pending();
             continue;
         }
@@ -57,7 +60,7 @@ Texts read(const std::filesystem::path& root) {
     return out;
 }
 
-std::vector<std::string> write(const std::filesystem::path& root, const Texts& wanted, const Texts& now) {
+std::expected<std::vector<std::string>, std::string> write(const std::filesystem::path& root, const Texts& wanted, const Texts& now) {
     std::vector<std::string> changed;
     std::error_code error;
     for (const auto& [path, text] : wanted) {
@@ -65,15 +68,67 @@ std::vector<std::string> write(const std::filesystem::path& root, const Texts& w
         if (found != now.end() && found->second == text) continue;
         const auto file = root / mcpplibs::os::fs::from_utf8(path);
         std::filesystem::create_directories(mcpplibs::os::fs::extended(file.parent_path()), error);  // the long spelling: a deep project on Windows
-        (void)mcpplibs::os::fs::write_atomic(file, text);
+        if (const auto written = mcpplibs::os::fs::write_atomic(file, text); !written) return std::unexpected(std::format("{} cannot be written: {}", path, written.error().message()));
         changed.push_back(path);
     }
     for (const auto& [path, text] : now)
         if (!wanted.contains(path)) {
-            std::filesystem::remove(mcpplibs::os::fs::extended(root / mcpplibs::os::fs::from_utf8(path)), error);
+            std::error_code left;
+            std::filesystem::remove(mcpplibs::os::fs::extended(root / mcpplibs::os::fs::from_utf8(path)), left);
+            if (left) return std::unexpected(std::format("{} cannot be taken away: {}", path, left.message()));
             changed.push_back(path);
         }
     return changed;
+}
+
+void put_back(PluginHost& host, const Was& was) {
+    if (const auto written = write(was.directory, was.files, was.changed); !written) mlibs::log::log(mlibs::log::Level::error, "workbench.plugin", std::format("`{}` is not as it was: {}", was.name, written.error()), std::source_location::current());
+    host.edited(was.name, was.editor);
+    (void)host.reload(was.name);
+}
+
+std::expected<Put, std::string> put(PluginHost& host, const PluginEntry& plugin, const Texts& wanted, Texts before, const Putting& how) {
+    // (A reload reads its manifest anew: what it was is kept here.)
+    const std::string              name = plugin.manifest.name;
+    const std::vector<std::string> effects = plugin.manifest.effects;
+    const Tier                     tier = plugin.manifest.tier;
+    const bool                     runs = plugin.state != PluginState::found;
+    Put                            out{.written = {}, .was = {.name = name, .directory = plugin.directory, .files = std::move(before), .changed = wanted, .editor = plugin.edited_by.empty() ? std::nullopt : openas::parse(plugin.edited_by)}};
+    if (out.was.files == wanted) return out;
+    // A script this user agreed to run is agreed to as edited here (D-455), as far as it asks no more than it did; a program is
+    // agreed to again, and so is what somebody who joined from elsewhere made of it.
+    const bool keeps = !how.elsewhere && tier == Tier::script && host.agreed(name);
+    if (runs && how.elsewhere) {
+        if (auto stopped = host.disable(name); !stopped) return std::unexpected(std::move(stopped.error()));
+        mlibs::log::log(mlibs::log::Level::warning, "workbench.plugin",
+                        std::format("`{}` was changed from elsewhere{}: it stopped, and runs again once the person here enables it", name, how.by ? std::format(" by {}", openas::short_form(*how.by)) : std::string()),
+                        std::source_location::current());
+    }
+    const auto back = [&](std::string why) {
+        put_back(host, out.was);
+        return std::unexpected(std::move(why));
+    };
+    const auto does_not_load = [&](std::string_view why) { return back(std::format("`{}` does not load so: {} (its files are as they were)", name, why)); };
+    auto written = write(plugin.directory, wanted, out.was.files);
+    if (!written) return back(std::format("{} (the files of `{}` are as they were)", written.error(), name));
+    out.written = std::move(*written);
+    // What it would be is read before any of it runs, wherever it is said: a manifest is a module, and may import what it says.
+    const auto file = omui::app::manifest_in(plugin.directory);
+    if (!file) return does_not_load(file.error());
+    const auto now = host.read(*file);
+    if (!now) return does_not_load(to_text(now.error()));
+    if (now->name != name) return back(std::format("`{}` keeps its name: another (`{}`) comes whole, in a directory of its own", name, now->name));
+    if (runs && now->tier == Tier::service && tier != Tier::service) return back(std::format("`{}` would run as a program of its own: a person disables it first, and is asked when it is enabled again", name));
+    for (const std::string& effect : now->effects)
+        if (runs && !std::ranges::contains(effects, effect)) return back(std::format("`{}` runs without the effect `{}`: a person disables it first, and is asked when it is enabled again", name, effect));
+    if (how.by) host.edited(name, how.by);
+    if (auto reloaded = host.reload(name); !reloaded) return does_not_load(reloaded.error());
+    const PluginEntry* const entry = host.find(name);
+    if (how.shows && entry && entry->state != PluginState::found)
+        if (const auto shown = how.shows(*entry); !shown) return back(std::format("`{}` would not be shown: {} (its files are as they were)", name, shown.error()));
+    if (keeps)
+        if (const auto kept = host.agree(name); !kept) mlibs::log::log(mlibs::log::Level::warning, "workbench.plugin", kept.error(), std::source_location::current());
+    return out;
 }
 
 namespace {
@@ -190,24 +245,16 @@ struct PluginFiles::Impl final : meng::agent::Sources {
                 if (reason == Reason::edit && !here.empty() && !options.whole) return std::unexpected(std::format("`{}` would be taken away whole: a person removes its directory", within));
                 if (!options.whole) wanted.emplace(within, std::move(here));
             }
-        std::vector<std::pair<const PluginEntry*, plugin_files::Texts>> were;  // those written, as they were
-        std::vector<std::pair<std::string, plugin_files::Texts>>        brought_here;  // new ones, by where they are; what was there
+        std::vector<plugin_files::Was>                           were;          // those written, as they were
+        std::vector<std::pair<std::string, plugin_files::Texts>> brought_here;  // new ones, by where they are; what was there
         const auto back = [&](std::string why) {
             for (const auto& [within, before] : brought_here) {
                 const std::filesystem::path root = options.directory / mcpplibs::os::fs::from_utf8(within);
                 if (const auto one = own(); one.contains(within)) host->remove(one.at(within)->manifest.name);
                 (void)plugin_files::write(root, before, plugin_files::read(root));
             }
-            for (const auto& [plugin, before] : were) {
-                (void)plugin_files::write(plugin->directory, before, of(*plugin));
-                (void)host->reload(plugin->manifest.name);
-            }
+            for (const auto& was : were) plugin_files::put_back(*host, was);
             return std::unexpected(std::move(why));
-        };
-        const auto shown = [&](std::string_view name) -> std::expected<void, std::string> {
-            const PluginEntry* const entry = host->find(name);
-            if (!options.shows || !entry || entry->state == PluginState::found) return {};
-            return options.shows(*entry);
         };
         std::string changed;
         const auto say = [&](const std::string& within, const std::vector<std::string>& written) {
@@ -215,35 +262,11 @@ struct PluginFiles::Impl final : meng::agent::Sources {
         };
         for (const auto& [within, plugin] : plugins) {
             if (!wanted.contains(within)) continue;
-            plugin_files::Texts before = of(*plugin);
-            if (before == wanted[within]) continue;
-            const std::string name = plugin->manifest.name;
-            // A script this user agreed to run is agreed to as edited here (D-455), as far as it asks no more than it did.
-            const bool runs = plugin->state != PluginState::found, keeps = !elsewhere && plugin->manifest.tier == Tier::script && host->agreed(name);
-            if (runs && elsewhere) {
-                if (auto stopped = host->disable(name); !stopped) return back(stopped.error());
-                mlibs::log::log(mlibs::log::Level::warning, "workbench.plugin",
-                                std::format("`{}` was changed from elsewhere{}: it stopped, and runs again once the person here enables it", name,
-                                            by ? std::format(" by {}", openas::short_form(*by)) : std::string()),
-                                std::source_location::current());
-            }
-            const std::vector<std::string> effects = plugin->manifest.effects;
-            const std::vector<std::string> written = plugin_files::write(plugin->directory, wanted[within], before);
-            were.emplace_back(plugin, std::move(before));
-            for (const std::string& path : written) {
-                if (!runs || plugin_files::kind_of(path) != "manifest" || !wanted[within].contains(path)) continue;
-                const auto now = host->read(plugin->directory / mcpplibs::os::fs::from_utf8(path));
-                if (!now) return back(std::format("`{}` does not load so: {} (its files are as they were)", name, to_text(now.error())));
-                for (const std::string& effect : now->effects)
-                    if (!std::ranges::contains(effects, effect))
-                        return back(std::format("`{}` runs without the effect `{}`: a person disables it first, and is asked when it is enabled again", name, effect));
-            }
-            if (auto reloaded = host->reload(name); !reloaded) return back(std::format("`{}` does not load so: {} (its files are as they were)", name, reloaded.error()));
-            if (const auto seen = shown(name); !seen) return back(std::format("`{}` would not be shown: {} (its files are as they were)", name, seen.error()));
-            if (by) host->edited(name, *by);
-            if (keeps)
-                if (const auto kept = host->agree(name); !kept) mlibs::log::log(mlibs::log::Level::warning, "workbench.plugin", kept.error(), std::source_location::current());
-            say(within, written);
+            auto done = plugin_files::put(*host, *plugin, wanted[within], of(*plugin), {.by = by, .elsewhere = elsewhere, .shows = options.shows});
+            if (!done) return back(std::move(done.error()));
+            if (done->written.empty()) continue;
+            say(within, done->written);
+            were.push_back(std::move(done->was));
         }
         // A new one is found, and runs once a person enables it; in a set of its own, at once.
         for (const auto& [within, files] : wanted) {
@@ -252,25 +275,32 @@ struct PluginFiles::Impl final : meng::agent::Sources {
             const plugin_files::Texts before = plugin_files::read(root);
             plugin_files::Texts whole = before;
             for (const auto& [path, text] : files) whole[path] = text;
-            const std::vector<std::string> written = plugin_files::write(root, whole, before);
             brought_here.emplace_back(within, before);
+            const auto written = plugin_files::write(root, whole, before);
+            if (!written) return back(written.error());
             const auto found = host->discover_plugin(root);
             if (!found) return back(std::format("`{}` is no plugin so: {}", within, to_text(found.error())));
-            if (by) host->edited(*found, *by);
+            if (by) host->edited(*found, by);
             if (options.whole) {
                 if (const auto enabled = host->enable(*found); !enabled) return back(enabled.error());
                 if (const auto active = host->activate(*found); !active) return back(active.error());
-                if (const auto seen = shown(*found); !seen) return back(std::format("`{}` would not be shown: {}", *found, seen.error()));
+                if (options.shows)
+                    if (const auto seen = options.shows(*host->find(*found)); !seen) return back(std::format("`{}` would not be shown: {}", *found, seen.error()));
             }
-            say(within, written);
+            say(within, *written);
         }
         // One left out whole goes last: until here everything could be put back.
         for (const auto& [within, plugin] : plugins) {
             if (wanted.contains(within)) continue;
             const std::filesystem::path root = plugin->directory;
             const plugin_files::Texts files = plugin_files::read(root);
+            const auto                gone = plugin_files::write(root, {}, files);
+            if (!gone) {
+                (void)plugin_files::write(root, files, {});
+                return back(gone.error());
+            }
             host->remove(plugin->manifest.name);
-            say(within, plugin_files::write(root, {}, files));
+            say(within, *gone);
             std::error_code error;
             std::filesystem::remove_all(mcpplibs::os::fs::extended(root), error);
         }

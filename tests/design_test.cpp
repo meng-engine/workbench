@@ -70,7 +70,7 @@ struct Set {
     }
     // The program starts (again).
     void begins() {
-        design.reset(), host = std::make_unique<workbench::PluginHost>(workbench::HostOptions{.product = "notes"});
+        design.reset(), host = std::make_unique<workbench::PluginHost>(workbench::HostOptions{.product = "notes", .programs = false});
         fs::create_directories(own);
         (void)host->discover(own);
         for (const auto* const each : host->plugins()) expect(host->enable(each->manifest.name).has_value() && host->activate(each->manifest.name).has_value());
@@ -178,6 +178,43 @@ static UTest cases{"workbench.design", [] {
         const auto shipped = ask(ada, R"({"op":"plugin.history.revert","to":"shipped"})");
         expect(shipped.done && set.view("clock").contains("grey") && set.stands == "one window") << "what is shipped says nothing of how it stands: " << shipped.text;
         expect(ask(ada, R"({"op":"undo"})").done && set.view("clock").contains("red"));
+        // What was made is merged, and how it stands is as it stands now.
+        expect(ask(ada, R"({"op":"plugin.history.switch","to":"main"})").done && set.view("clock").contains("grey"));
+        set.stands = "four windows";
+        const auto merged = ask(ada, R"({"op":"plugin.history.merge","from":"trial"})");
+        expect(merged.done && set.view("clock").contains("red") && set.stands == "four windows") << merged.text << " " << set.stands;
+        expect(ask(ada, R"({"op":"undo"})").done && set.view("clock").contains("grey") && set.stands == "four windows");
+    };
+    "an edit makes no more of a running plugin than it was: no effect, wherever that is said, no program, no other name, no file unseen"_test = [] {
+        Set  set{"design-bounds"};
+        auto ada = set.session("ada");
+        const auto files = [](std::string_view effects) {
+            return std::format(R"({{"reach/reach.app.xdef.ts":{},"reach/effects.ts":{},"reach/ui/reach.view.xdef.json":"{{}}"}})",
+                               agent::json_text(R"(import { defineApp } from "omui/define";
+import { effects } from "./effects.ts";
+export default defineApp({ name: "reach", version: "0.1.0", effects, places: { cards: [{ id: "reach", view: "ui/reach.view.xdef.json" }] } });
+)"), agent::json_text(std::format("export const effects = [{}] as const;\n", effects)));
+        };
+        const auto made = ask(ada, std::format(R"({{"op":"plugin.edit","files":{}}})", files("\"read\"")));
+        expect(fatal(made.done)) << made.text;
+        const auto more = ask(ada, R"({"op":"plugin.edit","path":"reach/effects.ts","find":"\"read\"","put":"\"read\", \"external\""})");
+        expect(!more.done && more.text.contains("external") && !read(set.own / "reach" / "effects.ts").contains("external")) << more.text;
+        const auto named = ask(ada, R"({"op":"plugin.edit","path":"clock/clock.app.xdef.json","find":"\"name\":\"clock\"","put":"\"name\":\"words\""})");
+        expect(!named.done && named.text.contains("keeps its name") && set.host->find("clock")->state == workbench::PluginState::active) << named.text;
+        for (const std::string_view path : {"clock/node_modules/other.ts", "clock/target/other.ts", "clock/.other.ts"})
+            expect(ask(ada, std::format(R"({{"op":"plugin.edit","path":"{}","text":"export const x = 1;"}})", path)).code == "invalid-argument" && !fs::exists(set.own / path)) << path;
+        // A set whose plugins are no programs starts none, whoever writes one: nothing of it is left.
+        const auto program = ask(ada, std::format(R"({{"op":"plugin.edit","files":{{"tool/tool.app.xdef.json":{},"tool/tool.ops.xdef.json":{}}}}})",
+                                                  agent::json_text(R"({"$format":"app@1","app":{"name":"tool","version":"0.1.0","effects":["read"],"entry":"tool","catalogs":["tool.ops.xdef.json"]}})"),
+                                                  agent::json_text(R"({"$format":"ops@1","ops":{"product":"tool","module":"tool","doc":"A tool.","operations":[{"name":"tool.run","effect":"read","summary":"Run","params":[],"result":"json"}]}})")));
+        expect(!program.done && program.text.contains("starts none") && !set.host->find("tool") && read(set.own / "tool" / "tool.app.xdef.json").empty()) << program.text;
+    };
+    "what cannot be written changes nothing, whatever of it was written before"_test = [] {
+        Set        set{"design-written"};
+        auto       ada = set.session("ada");
+        const auto was = set.view("clock");
+        const auto half = ask(ada, R"({"op":"plugin.edit","files":{"clock/ui/clock.view.xdef.json":"{\"says\":\"half\"}","clock/ui/clock.view.xdef.json/more.json":"{}"}})");
+        expect(!half.done && half.text.contains("cannot be written") && set.view("clock") == was && set.host->find("clock")->state == workbench::PluginState::active) << half.text;
     };
     "where an agent may not go unasked: at the plugin, and at whatever holds it"_test = [] {
         Set  set{"design-asked"};

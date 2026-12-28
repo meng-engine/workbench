@@ -36,9 +36,9 @@ struct Authored {
 };
 
 // The most a plugin's requests may do: the highest effect its manifest declares, narrowed by what its author may.
-openas::Effect most_of(const Manifest& plugin, const std::function<openas::Cap(const openas::Actor&)>& author_cap) {
-    openas::Effect most = omui::app::most_of(plugin);
-    const auto author = plugin.author.empty() ? std::nullopt : openas::parse(plugin.author);
+openas::Effect most_of(const PluginEntry& plugin, const std::function<openas::Cap(const openas::Actor&)>& author_cap) {
+    openas::Effect most = omui::app::most_of(plugin.manifest);
+    const auto author = plugin.author().empty() ? std::nullopt : openas::parse(plugin.author());
     if (author && author_cap) most = std::min(most, author_cap(*author).effect.value_or(openas::Effect::read));
     return most;
 }
@@ -208,8 +208,15 @@ struct PluginHost::Impl {
                 return std::format("`{}` requires `{}@{}`, and the one here is {}: use a version of either that fits the other", manifest.name, requirement.name,
                                    requirement.range, version_text(other->entry.manifest.version));
         }
-        if (manifest.tier == Tier::service && mcpplibs::os::is_emscripten) return std::format("`{}` is a program of its own, and a page starts none: open the project in a window", manifest.name);
+        if (auto no = no_program(manifest)) return no;
         if (manifest.tier == Tier::builtin && !one.make) return std::format("`{}` is built in, and this program is not built with it: use a program that links it", manifest.name);
+        return std::nullopt;
+    }
+    // Why a plugin that is a program of its own does not run here, where none does.
+    [[nodiscard]] std::optional<std::string> no_program(const Manifest& manifest) const {
+        if (manifest.tier != Tier::service) return std::nullopt;
+        if (mcpplibs::os::is_emscripten) return std::format("`{}` is a program of its own, and a page starts none: open the project in a window", manifest.name);
+        if (!options.programs) return std::format("`{}` is a program of its own, and {} starts none for its plugins: its code is a module (`entry`: a `.ts` file)", manifest.name, options.product);
         return std::nullopt;
     }
     // Those of `names` in an order their requirements allow; a cycle's plugins are left out and returned.
@@ -332,15 +339,25 @@ struct PluginHost::Impl {
     }
 
     bool agrees = true;  // (false: what others did is played; nothing is agreed to)
-    // The agreements this run made, beside those kept in the user's file: (name, code).
-    std::set<std::pair<std::string, std::string>> agreements;
-    [[nodiscard]] std::set<std::pair<std::string, std::string>> kept_agreements() const {
-        std::set<std::pair<std::string, std::string>> out = agreements;
+    // The agreements this run made, beside those kept in the user's file: by (name, code), who had changed it last then ("":
+    // whom its manifest says).
+    using Agreements = std::map<std::pair<std::string, std::string>, std::string>;
+    Agreements agreements;
+    [[nodiscard]] Agreements kept_agreements() const {
+        Agreements out = agreements;
         if (options.agreements.empty()) return out;
         if (const auto text = mcpplibs::os::fs::read(options.agreements))
             if (const auto read = mlibs::json::Document::parse(*text, "agreements"))
-                for (const auto& one : read->root()["plugins"].items()) out.emplace(one["name"].text().value_or(""), one["code"].text().value_or(""));
+                for (const auto& one : read->root()["plugins"].items())
+                    out.emplace(std::pair(std::string(one["name"].text().value_or("")), std::string(one["code"].text().value_or(""))), one["edited_by"].text().value_or(""));
         return out;
+    }
+    // Whose it is that was agreed to, as it lies there now.
+    [[nodiscard]] std::string editor_of(const Held& one) const {
+        const auto all = kept_agreements();
+        if (std::ranges::none_of(all, [&](const auto& each) { return each.first.first == one.entry.manifest.name && !each.second.empty(); })) return {};
+        const auto found = all.find({one.entry.manifest.name, digest_of(one)});
+        return found == all.end() ? std::string() : found->second;
     }
     // What is agreed to: the manifest and every file of its directory, by path (a design's history and a repository's
     // apart), with the program it names wherever that is.
@@ -380,6 +397,12 @@ struct PluginHost::Impl {
     std::expected<void, std::string> start(Held& one) {
         Manifest& manifest = one.entry.manifest;
         if (one.entry.state == PluginState::active) return {};
+        if (const auto no = no_program(manifest)) {
+            one.entry.state = PluginState::refused;
+            one.entry.why = *no;
+            tell("refused", one);
+            return std::unexpected(one.entry.why);
+        }
         // A program is run as it was agreed to: changed since, it waits to be enabled again.
         if (manifest.tier == Tier::service && !options.agreements.empty() && !agreed(one)) {
             one.entry.state = PluginState::found;
@@ -414,7 +437,7 @@ struct PluginHost::Impl {
             auto           runs = omui::app::Running::start(
                 manifest, one.entry.directory,
                 {.limits = options.limits,
-                 .most = [this, copy = manifest] { return most_of(copy, options.author_cap); },
+                 .most = [this, &one] { return most_of(one.entry, options.author_cap); },
                  .request = [this, copy = manifest](std::string_view request, openas::Effect most) {
                      if (!options.request) return std::string(R"({"error":{"code":"refused","text":"this host answers no plugin's requests"}})");
                      Manifest own = copy;
@@ -432,11 +455,12 @@ struct PluginHost::Impl {
                      for (const auto& listener : state_listeners) listener(one.entry.manifest.name);
                  },
                  .measured = [usage = &one.entry.usage](double seconds, bool failed) { used(*usage, seconds, failed); },
-                 .state = std::exchange(one.kept, std::nullopt),
+                 .state = one.kept,
                  .kept_in = state_file(one),
                  .category = "workbench.plugin"});
             if (!runs) return fail(std::move(runs.error()));
             one.script = std::move(*runs);
+            one.kept.reset();    // (by code that does not start it is not lost)
             one.entry.usage.memory = one.script->memory();
             if (!one.stable) one.stable = std::make_unique<Stable>(manifest.name);
             one.stable->hold(&one.script->subject());
@@ -518,7 +542,7 @@ struct PluginHost::Impl {
 std::string answer_plugin(const Manifest& plugin, std::string_view request, std::vector<meng::agent::Subject*> subjects, meng::agent::SessionOptions books) {
     // What it asks unasked is its own: nobody's level, grants or name are its; nothing a person must answer for runs.
     books.actor = {openas::Kind::program, plugin.name, {}};
-    books.acting = {.by = openas::short_form(books.actor), .most = most_of(plugin, {})};
+    books.acting = {.by = openas::short_form(books.actor), .most = omui::app::most_of(plugin)};
     books.session = nullptr;
     books.role = nullptr;
     books.approvals = nullptr;
@@ -591,6 +615,7 @@ std::expected<std::string, std::vector<mlibs::json::Problem>> PluginHost::Impl::
         one->entry.directory = file.parent_path();
         one->manifest_file = file;
         one->entry.code = code_of(*one);
+        one->entry.edited_by = editor_of(*one);
         held.push_back(std::move(one));
         return held.back()->entry.manifest.name;
     }
@@ -770,12 +795,12 @@ std::expected<void, std::string> PluginHost::agree(std::string_view name) {
     if (!one) return std::unexpected(std::format("no plugin `{}` is here", name));
     if (impl_->agreed(*one)) return {};
     if (!impl_->agrees) return std::unexpected(std::format("`{}` is not agreed to here, and no agreement is made in a film of work", name));
-    impl_->agreements.emplace(one->entry.manifest.name, Impl::digest_of(*one));
+    impl_->agreements.insert_or_assign({one->entry.manifest.name, Impl::digest_of(*one)}, one->entry.edited_by);
     const std::filesystem::path& file = impl_->options.agreements;
     if (file.empty()) return {};
     std::string out;
-    for (const auto& [plugin, code] : impl_->kept_agreements())
-        out += std::format(R"({}{{"name":{},"code":{}}})", out.empty() ? "" : ",", meng::agent::json_text(plugin), meng::agent::json_text(code));
+    for (const auto& [what, by] : impl_->kept_agreements())
+        out += std::format(R"({}{{"name":{},"code":{}{}}})", out.empty() ? "" : ",", meng::agent::json_text(what.first), meng::agent::json_text(what.second), by.empty() ? std::string() : std::format(R"(,"edited_by":{})", meng::agent::json_text(by)));
     std::error_code error;
     std::filesystem::create_directories(mcpplibs::os::fs::extended(file.parent_path()), error);
     if (!mcpplibs::os::fs::write_atomic(file, std::format(R"({{"$format":"agreed-plugins@1","plugins":[{}]}})", out) + "\n"))
@@ -802,8 +827,8 @@ std::function<openas::Cap(const openas::Actor& author)> cap_by(std::shared_ptr<c
 
 void PluginHost::bound_authors(std::function<openas::Cap(const openas::Actor& author)> cap) { impl_->options.author_cap = std::move(cap); }
 
-void PluginHost::edited(std::string_view name, const openas::Actor& by) {
-    if (Impl::Held* one = impl_->find(name)) one->entry.edited_by = openas::short_form(by);
+void PluginHost::edited(std::string_view name, const std::optional<openas::Actor>& by) {
+    if (Impl::Held* one = impl_->find(name)) one->entry.edited_by = by ? openas::short_form(*by) : std::string();
 }
 
 void PluginHost::on_change(std::function<void(std::string_view what, const PluginEntry& plugin)> told) { impl_->listeners.push_back(std::move(told)); }

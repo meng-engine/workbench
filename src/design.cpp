@@ -62,6 +62,14 @@ struct PluginDesign::Impl {
             return done;
         }
         std::string state() override { return impl->files().state(); }
+        // What was made is merged; how it stands is as it stands now.
+        std::optional<std::expected<meng::agent::Merged, std::string>> merge(const std::map<std::string, std::string>& base, const std::map<std::string, std::string>& ours, const std::map<std::string, std::string>& theirs) override {
+            if (!impl->options.beside) return impl->files().merge(base, ours, theirs);
+            const auto files = [&](auto texts) { return texts.erase(impl->options.beside->path), texts; };
+            auto       out = meng::agent::merged(impl->files(), files(base), files(ours), files(theirs));
+            if (const auto now = ours.find(impl->options.beside->path); out && now != ours.end()) out->texts.insert(*now);
+            return out;
+        }
     };
 
     PluginHost* host = nullptr;
@@ -73,7 +81,8 @@ struct PluginDesign::Impl {
     std::unique_ptr<PluginFiles> all;
     std::unique_ptr<meng::agent::History> history;
     std::unique_ptr<meng::agent::HistoryOperations> operations;
-    bool elsewhere = false;  // who asks now joined from another machine
+    std::optional<openas::Actor> editor;  // who asks now …
+    bool elsewhere = false;               // … and joined from another machine
 
     [[nodiscard]] meng::agent::Sources& files() { return all ? *all->sources() : one; }
     [[nodiscard]] std::filesystem::path directory() const {
@@ -101,45 +110,24 @@ struct PluginDesign::Impl {
         std::ranges::sort(out);
         return out;
     }
-    // The plugin a path is of.
-    [[nodiscard]] const PluginEntry* of(std::string_view path) const {
-        for (const auto& [within, plugin] : plugins())
-            if (within.empty() || (path.starts_with(within) && (path.size() == within.size() || path[within.size()] == '/'))) return plugin;
-        return nullptr;
-    }
     std::map<std::string, std::string> read() const { return plugin_files::read(directory()); }
-    // The files written as `texts` says (one it lacks taken out), then the plugin reloaded; when it does not load,
-    // the files put back as they were and the plugin reloaded so, and why.
+    // The one plugin's files as `texts` says (plugin_files::put).
     std::expected<std::string, std::string> put(const std::map<std::string, std::string>& texts) {
         for (const auto& [path, text] : texts)
             if (!plugin_files::inside(path)) return std::unexpected(std::format("`{}` is no path inside the plugin's directory: a file's path, its parts not hidden", path));
-        const std::map<std::string, std::string> before = read();
-        // A script this user agreed to run is agreed to as edited here: its author's edits in this workbench keep the
-        // agreement (D-455); a service's program is agreed to again.
         const PluginEntry* const entry = host->find(name);
-        // … but not as somebody who joined from elsewhere edits it: it stops, and the person here enables it again.
-        const bool keeps = !elsewhere && entry && entry->manifest.tier == Tier::script && host->agreed(name);
-        if (elsewhere && entry && entry->state != PluginState::found)
-            if (auto stopped = host->disable(name); !stopped) return std::unexpected(stopped.error());
-        const std::vector<std::string> changed = plugin_files::write(directory(), texts, before);
-        if (changed.empty()) return std::string(R"({"changed":[]})");
-        auto loaded = host->reload(name);
-        if (const PluginEntry* const now = host->find(name); loaded && options.shows && now && now->state != PluginState::found) loaded = options.shows(*now);
-        if (!loaded) {
-            (void)plugin_files::write(directory(), before, read());
-            (void)host->reload(name);
-            return std::unexpected(std::format("`{}` does not load so: {} (its files are as they were)", name, loaded.error()));
-        }
-        if (keeps)
-            if (const auto kept = host->agree(name); !kept) mlibs::log::log(mlibs::log::Level::warning, "workbench.plugin", kept.error(), std::source_location::current());
+        if (!entry) return std::unexpected(std::format("no plugin `{}` is here", name));
+        const auto done = plugin_files::put(*host, *entry, texts, read(), {.by = editor, .elsewhere = elsewhere, .shows = options.shows});
+        if (!done) return std::unexpected(done.error());
+        if (done->written.empty()) return std::string(R"({"changed":[]})");
         std::string said;
-        for (const std::string& path : changed) said += std::format("{}{}", said.empty() ? "" : ",", json_text(path));
+        for (const std::string& path : done->written) said += std::format("{}{}", said.empty() ? "" : ",", json_text(path));
         return std::format(R"({{"changed":[{}],"reloaded":{}}})", said, json_text(name));
     }
     // Whose what is put in from now on is, and afterwards.
-    void by(const meng::agent::Request& request) {
-        elsewhere = request.joined;
-        if (all) all->by(request.actor, request.joined);
+    void by(std::optional<openas::Actor> actor, bool joined = false) {
+        if (all) all->by(actor, joined);
+        editor = std::move(actor), elsewhere = joined;
     }
     void begins() {
         history = std::make_unique<meng::agent::History>(options.history);
@@ -219,7 +207,7 @@ std::expected<std::string, std::string> PluginDesign::follows(const std::filesys
     const std::string   by = openas::format(program);
     if (impl.history->branches().empty()) {
         // The first time: the set begins as it is shipped.
-        if (impl.all) impl.all->by(std::nullopt);
+        impl.by(std::nullopt);
         if (auto put = impl.files().apply(comes, meng::agent::Sources::Reason::switch_to); !put) return put;
         if (const auto kept = impl.history->commit(comes, "as shipped", by, impl.files().state()); !kept) return std::unexpected(kept.error());
         if (const auto made = impl.history->branch(branch); !made) return std::unexpected(made.error());
@@ -228,7 +216,7 @@ std::expected<std::string, std::string> PluginDesign::follows(const std::filesys
     const auto were = impl.history->texts_of(branch);
     if (were && *were == comes) return std::string();
     if (const auto kept = impl.history->commit_on(branch, comes, "as shipped", by, ""); !kept) return std::unexpected(kept.error());
-    if (impl.all) impl.all->by(std::nullopt);
+    impl.by(std::nullopt);
     const auto asks = mlibs::json::Document::parse(std::format(R"({{"from":"{}"}})", branch), "follows");
     if (!asks) return std::unexpected(asks.error().text());
     auto merged = impl.operations->run("merge", asks->root(), by);
@@ -299,7 +287,7 @@ std::expected<std::vector<meng::agent::DesignProperty>, std::string> PluginDesig
 
 void PluginDesign::operate(std::string_view operation, const meng::agent::Request& request, meng::agent::Answer& answer) {
     Impl& impl = *impl_;
-    impl.by(request);
+    impl.by(request.actor, request.joined);
     const auto plugins = impl.plugins();
     if (plugins.empty() && !impl.all) return answer.fail(openas::error_code::not_found, std::format("no plugin `{}` is here", impl.name));
     if (operation == "plugin.sources") {
@@ -388,9 +376,6 @@ void PluginDesign::operate(std::string_view operation, const meng::agent::Reques
             return answer.fail(openas::error_code::failed, put.error(), openas::exit_code::failed,
                                std::format("[{}]", before.contains(first) ? meng::agent::way_out("the file as it is, to edit again", std::format(R"({{"op":"props","subject":"plugin","at":{}}})", json_text(first)))
                                                                           : meng::agent::way_out("how a new one comes, all its files in one edit", R"({"op":"describe","subject":"plugin","task":"add-a-plugin"})")));
-        // Who edits it is its author from now on (the session's actor, never what a file says).
-        for (const auto& [path, text] : wanted)
-            if (const PluginEntry* const of = impl.of(path)) impl.host->edited(of->manifest.name, request.actor);
         const auto said = request["why"].text().value_or("");
         if (const auto kept = impl.commits(said.empty() ? std::format("{} edited", first) : std::string(said), request.actor); !kept) return answer.fail(openas::error_code::failed, kept.error());
         const std::string undo = std::format(R"({{"op":"plugin.edit","files":{{{}}}}})", befores);
@@ -418,10 +403,7 @@ void PluginDesign::operate(std::string_view operation, const meng::agent::Reques
         impl.operations->refuse(answer, done.error(), R"({"op":"plugin.history"})");
         return;
     }
-    // A switch, a revert or a merge puts other files in: who did it is the author of what runs now.
     if (!impl.operations->undo.empty()) {
-        for (const auto& [within, plugin] : impl.plugins())
-            if (!impl.all) impl.host->edited(plugin->manifest.name, request.actor);
         answer.changed("", "", "set");
         answer.undo(back.empty() ? impl.operations->undo : back);
     }

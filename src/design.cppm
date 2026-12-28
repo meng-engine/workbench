@@ -25,7 +25,8 @@ import :host;
 export namespace workbench {
 
 // A text kept in each commit beside the plugins' files, though it is none of them: how an interface stands, with what it is made
-// of. Read as it is now; put back by what goes to another version (a switch, a revert, a merge), never by an edit or its undo.
+// of. Read as it is now; put back by what goes to another version (a switch, a revert), never by an edit or its undo, nor by a
+// merge, which is of what was made.
 struct Beside {
     std::string                                                       path;  // among the files' in a commit: no plugin's
     std::function<std::optional<std::string>()>                       read;  // none: not known yet, and it is as it was last kept

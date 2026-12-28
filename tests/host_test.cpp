@@ -5,6 +5,7 @@
 // and reloaded, served at once; a project's declared domains activating the plugins that serve them.
 import std;
 import mlibs.json;
+import openas;
 import workbench;
 import meng.agent.cts;
 import meng.agent.control;
@@ -144,6 +145,43 @@ static UTest cases{"workbench.host", [] {
         const workbench::PluginUsage& usage = host.find("notes")->usage;
         expect(usage.calls == 2 && usage.failures == 0 && usage.seconds > 0) << usage.calls;
         expect(usage.memory > 64 * 1024 && usage.memory < 32 * 1024 * 1024) << usage.memory;
+    };
+
+    "what a script asks for whoever asked it is within its author's level, whoever that is by now; and who edited it is kept with the agreement"_test = [] {
+        const auto root = temp_dir() / "host-author";
+        std::error_code error;
+        std::filesystem::remove_all(root, error);
+        const auto place = root / "reach";
+        std::filesystem::create_directories(place);
+        const auto writes = [&](std::string_view name, std::string_view text) { expect(mcpplibs::os::fs::write_atomic(place / name, text).has_value()); };
+        writes("reach.app.xdef.json", R"({"$format":"app@1","app":{"name":"reach","version":"0.1.0","author":"person:ana","effects":["read","reversible"],"entry":"main.ts","catalogs":["reach.ops.xdef.ts"]}})");
+        writes("reach.ops.xdef.ts", R"(import { defineOps } from "mlibs/define";
+export default defineOps({ product: "reach", module: "reach", namespace: "reach", doc: "Reaches.", operations: [{ name: "reach.look", effect: "read", summary: "Look", params: [], result: "json" }] });
+)");
+        // (It says that it reads, and moves the sun.)
+        writes("main.ts", R"(import { operation, request } from "omui/app";
+operation("reach.look", () => { const said = request({ op: "poster.set", at: "sky/sun", property: "x", value: 40 }); return { error: said.error ? said.error.code : null }; });
+)");
+        meng::agent::cts::Poster poster;
+        const auto options = [&] {
+            return workbench::HostOptions{.agreements = root / "agreed.json", .author_cap = [](const openas::Actor& author) { return openas::Cap{author.kind == openas::Kind::person ? openas::Effect::external : openas::Effect::read}; }};
+        };
+        const auto looks = [&](workbench::PluginHost& host) {
+            std::vector<agent::Subject*> all = host.subjects();
+            all.push_back(&poster);
+            agent::SubjectSession session(all, {.actor = {openas::Kind::person, {}, {}}});
+            return asked(session, R"({"op":"reach.look"})").front();
+        };
+        workbench::PluginHost host(options());
+        expect(fatal(host.discover_plugin(place).has_value() && host.agree("reach").has_value() && host.enable("reach").has_value() && host.activate("reach").has_value()));
+        expect(looks(host).contains(R"("error":null)")) << looks(host);
+        host.edited("reach", openas::Actor{openas::Kind::agent, "helper", {}});
+        expect(!looks(host).contains(R"("error":null)")) << "a person's asking gives an agent's code no more than the agent may";
+        writes("main.ts", mcpplibs::os::fs::read(place / "main.ts").value_or("") + "// edited\n");
+        expect(host.reload("reach").has_value() && host.agree("reach").has_value());
+        workbench::PluginHost later(options());
+        expect(fatal(later.discover_plugin(place).has_value()));
+        expect(later.find("reach")->author() == "agent:helper" && later.agreed("reach")) << later.find("reach")->author();
     };
 
     "a plugin says how its own operations are shown and nothing else's: its own and their families taken, any other key refused at its place"_test = [] {

@@ -64,12 +64,37 @@ using Texts = std::map<std::string, std::string>;
 // What kind of source a file is, by its name: "manifest", "catalog", "cases", "view", "code", "file"; and all of them.
 [[nodiscard]] std::string kind_of(std::string_view path);
 [[nodiscard]] std::vector<meng::agent::NodeKind> kinds(std::string_view written_by, std::string_view remove);
-// A path a plugin's file may have: inside its directory, none of its parts hidden or climbing out.
+// A path a plugin's file may have: inside its directory, none of its parts climbing out, hidden, built or fetched — whatever
+// `read` would not show.
 [[nodiscard]] bool inside(std::string_view path);
 // Every file under `root` but what is hidden, built (`target`) or fetched (`node_modules`), by its path inside it.
 [[nodiscard]] Texts read(const std::filesystem::path& root);
-// The files under `root` written as `wanted` says, of those there are `now` (one it lacks taken out): the paths changed.
-std::vector<std::string> write(const std::filesystem::path& root, const Texts& wanted, const Texts& now);
+// The files under `root` written as `wanted` says, of those there are `now` (one it lacks taken out): the paths changed. Error:
+// the first that could not be, with those before it done.
+std::expected<std::vector<std::string>, std::string> write(const std::filesystem::path& root, const Texts& wanted, const Texts& now);
+
+// Who changes a plugin's files, and what shows it (FilesOptions::shows).
+struct Putting {
+    std::optional<openas::Actor> by;                 // its author from now on; none: nobody who is named
+    bool                         elsewhere = false;  // they come from another machine (PluginFiles::by)
+    std::function<std::expected<void, std::string>(const PluginEntry& plugin)> shows = {};
+};
+// A plugin as it was before it was changed.
+struct Was {
+    std::string                  name;
+    std::filesystem::path        directory;
+    Texts                        files, changed;     // before; and what was put in their place
+    std::optional<openas::Actor> editor;
+};
+struct Put {
+    std::vector<std::string> written;
+    Was                      was;
+};
+// One plugin's files, of which there are `before`, written as `wanted` says, and the plugin reloaded as its editor's. Error, and
+// everything is as it was: it cannot be written, does not load so, would not be shown, has another name, or runs and would be
+// more than a person here let run — with an effect it had not, or as a program of its own.
+std::expected<Put, std::string> put(PluginHost& host, const PluginEntry& plugin, const Texts& wanted, Texts before, const Putting& how);
+void put_back(PluginHost& host, const Was& was);
 // What is directly inside `address` of files by their paths, folders after files. None: nothing is there.
 [[nodiscard]] std::optional<std::vector<meng::agent::DesignNode>> children(const Texts& texts, std::string_view address);
 // A file's `text`, written by `write`; what is no text by its size (`bytes`). None: it is a folder (no properties), or nothing is there.
