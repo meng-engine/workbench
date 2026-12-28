@@ -1,4 +1,4 @@
-import { operation, request } from "workbench/plugin";
+import { operation, request } from "omui/app";
 import { shout } from "./words.ts";
 
 const notes: Array<{ at: string; text: string }> = [];

@@ -27,16 +27,15 @@ sources = ["src/*.cppm", "src/*.cpp"]
 
 [dependencies]
 workbench = { path = "../../." }
-meng.agent = { git = "https://github.com/meng-engine/magent", rev = "8ff4e3a5e3b2240ebf6f540dcb2f1f9019eff82b" }
-"meng.agent.control" = { git = "https://github.com/meng-engine/magent", rev = "8ff4e3a5e3b2240ebf6f540dcb2f1f9019eff82b" }
-"meng.agent.cts" = { git = "https://github.com/meng-engine/magent", rev = "8ff4e3a5e3b2240ebf6f540dcb2f1f9019eff82b" }
+meng.agent = { git = "https://github.com/meng-engine/magent", rev = "f14feb8c4f852f6293003adf2b73b94621105cdb" }
+"meng.agent.control" = { git = "https://github.com/meng-engine/magent", rev = "f14feb8c4f852f6293003adf2b73b94621105cdb" }
+"meng.agent.cts" = { git = "https://github.com/meng-engine/magent", rev = "f14feb8c4f852f6293003adf2b73b94621105cdb" }
 openlifa.openas = "0.2.8"
-mlibs.cts = { git = "https://github.com/meng-engine/mlibs", rev = "7c1392a110aafe738dbbccd56250b085cf979d57" }
-mlibs.json = { git = "https://github.com/meng-engine/mlibs", rev = "7c1392a110aafe738dbbccd56250b085cf979d57" }
-omui.viewdoc = { git = "https://github.com/meng-engine/omui", rev = "0c1740f90b85e55cb569335f278c8eaca22108b6" }
-omui.ui.base = { git = "https://github.com/meng-engine/omui", rev = "0c1740f90b85e55cb569335f278c8eaca22108b6" }  # the components a view names, registered
-omui.lang.ts = { git = "https://github.com/meng-engine/omui", rev = "0c1740f90b85e55cb569335f278c8eaca22108b6" }           # a view's `defineView` ("openmui/define") evaluated
-mlibs.ts = { git = "https://github.com/meng-engine/mlibs", rev = "7c1392a110aafe738dbbccd56250b085cf979d57" }              # … by mlibs.ts, in a window and in a page
+mlibs.cts = { git = "https://github.com/meng-engine/mlibs", rev = "eb9f197adfa7bbe02324a17d43b82310ae8a35de" }
+mlibs.json = { git = "https://github.com/meng-engine/mlibs", rev = "eb9f197adfa7bbe02324a17d43b82310ae8a35de" }
+omui.viewdoc = { git = "https://github.com/meng-engine/omui", rev = "f7f5a9eb00988bfc0eef86986ab3a58b4721f140" }
+omui.ui.base = { git = "https://github.com/meng-engine/omui", rev = "f7f5a9eb00988bfc0eef86986ab3a58b4721f140" }  # the components a view names, registered
+omui.app.view = { git = "https://github.com/meng-engine/omui", rev = "f7f5a9eb00988bfc0eef86986ab3a58b4721f140" }          # a view read as the program that shows it reads one
 mcpplibs.os    = "0.4.27"
 
 [dev-dependencies]

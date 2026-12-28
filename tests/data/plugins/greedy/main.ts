@@ -1,2 +1,2 @@
-import { operation } from "workbench/plugin";
+import { operation } from "omui/app";
 operation("greedy.publish", () => ({ sent: true }));

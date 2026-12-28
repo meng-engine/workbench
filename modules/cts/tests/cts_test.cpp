@@ -39,9 +39,9 @@ std::filesystem::path root() { return std::filesystem::temp_directory_path() / "
 plugin_cts::PluginProbe of_a_studio(std::filesystem::path directory, std::vector<plugin_cts::Provided> provided = {}) {
     return {.directory = std::move(directory), .provided = std::move(provided), .room = {.options = [] {
         workbench::HostOptions options;
-        options.gives = {std::string(workbench::workbench_interface), "studio@1"};
+        options.gives = {"studio@1"};
         return options;
-    }, .beside = {}, .files = {}}};
+    }, .beside = {}, .given = {.signals = {"room", "project", "now", "steps", "keys"}, .models = {}, .places = {}}}};
 }
 mlibs::cts::Tally tested(std::filesystem::path directory, std::vector<plugin_cts::Provided> provided = {}) { return plugin_cts::check(of_a_studio(std::move(directory), std::move(provided))); }
 
@@ -83,7 +83,7 @@ static UTest cases{"workbench.cts", [] {
     "a bar as generated passes; one that asks for what the window does not give, or does not read, fails `plugin.given`, saying where"_test = [] {
         const auto directory = made(root() / "faults", "ribbon", workbench::Role::view, {}, workbench::Face::bar);
         const auto good = tested(directory);
-        expect(good.ok() && status(good, "plugin.given") == "passed" && status(good, "plugin.words") == "passed" && status(good, "plugin.activate") == "unsupported") << good.text();
+        expect(good.ok() && status(good, "plugin.given") == "passed" && status(good, "plugin.words") == "passed" && status(good, "plugin.activate") == "passed") << good.text();
         const auto view = directory / "ui" / "ribbon.view.xdef.ts";
         rewrite(view, "keys: { type: \"map\", provided: true },", "keys: { type: \"map\", provided: true }, weather: { type: \"map\", provided: true },");
         const auto asks = tested(directory);
@@ -105,7 +105,7 @@ static UTest cases{"workbench.cts", [] {
         const auto view = directory / "ui" / "tongue.view.xdef.ts";
         rewrite(view, R"({ tr: "tongue.more" })", R"("Show more")");
         rewrite(view, R"({ tr: "tongue.add" })", R"({ tr: "tongue.append" })");
-        rewrite(directory / "tongue.plugin.xdef.ts", R"(more: "再显示一条", )", "");
+        rewrite(directory / "tongue.app.xdef.ts", R"(more: "再显示一条", )", "");
         const auto tally = tested(directory);
         expect(status(tally, "plugin.words") == "failed") << tally.text();
         expect(tally.text().contains("Show more") && tally.text().contains("tongue.append") && tally.text().contains("`zh-Hans` says `more` too")) << tally.text();
@@ -145,14 +145,14 @@ static UTest cases{"workbench.cts", [] {
         const auto tally = tested(slow);
         expect(status(tally, "plugin.budget") == "failed") << tally.text();
         const auto broken = made(root() / "faults", "broken", workbench::Role::view);
-        rewrite(broken / "broken.plugin.xdef.ts", R"(version: "0.1.0")", R"(version: "one")");
+        rewrite(broken / "broken.app.xdef.ts", R"(version: "0.1.0")", R"(version: "one")");
         const auto unread = tested(broken);
         expect(status(unread, "plugin.manifest") == "failed" && !unread.ok()) << unread.text();
     };
 
     "a plugin that requires another: refused, saying which, when nothing provides it; held over a copy of its fixtures when the tool does"_test = [] {
         const auto directory = made(root() / "requiring", "reader", workbench::Role::view);
-        rewrite(directory / "reader.plugin.xdef.ts", R"(version: "0.1.0",)", "version: \"0.1.0\",\n  requires: [\"keeper.store@^0.1\"],");
+        rewrite(directory / "reader.app.xdef.ts", R"(version: "0.1.0",)", "version: \"0.1.0\",\n  needs: { apps: [\"keeper.store@^0.1\"] },");
         std::error_code error;
         std::filesystem::create_directories(directory / "fixtures", error);
         (void)mcpplibs::os::fs::write_atomic(directory / "fixtures" / "kept.txt", "kept");

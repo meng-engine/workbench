@@ -1,6 +1,6 @@
-# workbench — the base of an interface people and agents share, made of plugins (D-515): plugins' manifests (`plugin@1`),
-# the host that finds, runs and bounds them, script plugins and those that are programs of their own, their first files
-# and cases. It draws nothing and knows no toolkit; Meng Studio is one interface made with it, a desktop another.
+# workbench — the base of an interface people and agents share, made of plugins (D-515), each an application (omui.app)
+# among others: the host that finds, runs and bounds them, those that are programs of their own, their first files and
+# cases, their design while they run. It draws nothing and knows no toolkit; Meng Studio is one interface made with it, a desktop another.
 [package]
 name        = "workbench"
 version     = "0.1.0"
@@ -10,21 +10,21 @@ repo        = "https://github.com/meng-engine/workbench"
 
 [package.metadata.openmui]
 maturity = "preview"  # release plan §2.1: stable, preview or experimental (lint maturity)
-separate = "dependency: plugins without omui and without Meng Studio: a desktop's core manages them and draws nothing"
+separate = "dependency: plugins without a toolkit and without Meng Studio: a desktop's core manages them and draws nothing"
 kind = "runtime"
-reexports = ["mlibs.json"]  # what its interface re-exports (lint module-closure)
+reexports = ["omui.app", "mlibs.json"]  # what its interface re-exports (lint module-closure)
 agent = { library = "each plugin's catalog, decided within its manifest's effects and its author's level" }
 
-# Declared data this package owns (xdef, D-209): a plugin's manifest and its cases.
+# Declared data this package owns (xdef, D-209): a plugin's cases.
 [package.metadata.openmui.xdef]
-kinds   = { plugin = 1, cases = 1 }
-modules = { "workbench/define" = ["plugin", "cases"] }
+kinds   = { cases = 1 }
+modules = { "workbench/define" = ["cases"] }
 
 [targets.workbench]
 kind = "lib"
 
 [build]
-sources = ["src/*.cppm", "src/*.cpp", "src/native/quickjs/*.cpp"]  # native/quickjs: a plugin's context, on mlibs.ts's script host
+sources = ["src/*.cppm", "src/*.cpp", "src/catalog/*.cppm"]
 
 # A service plugin's program (workbench:program): a process of a system's; a page runs none.
 [target.'cfg(not(os = "emscripten"))'.build]
@@ -34,22 +34,23 @@ sources = ["src/native/system/*.cpp"]
 sources = ["src/native/web/*.cpp"]
 
 [dependencies]
-meng.agent = { git = "https://github.com/meng-engine/magent", rev = "8ff4e3a5e3b2240ebf6f540dcb2f1f9019eff82b", features = ["host", "documents"] }
-"meng.agent.control" = { git = "https://github.com/meng-engine/magent", rev = "8ff4e3a5e3b2240ebf6f540dcb2f1f9019eff82b" }
+omui.app = { git = "https://github.com/meng-engine/omui", rev = "f7f5a9eb00988bfc0eef86986ab3a58b4721f140" }  # what a plugin says of itself, its code run, its state kept
+meng.agent = { git = "https://github.com/meng-engine/magent", rev = "f14feb8c4f852f6293003adf2b73b94621105cdb", features = ["host", "documents"] }
+"meng.agent.control" = { git = "https://github.com/meng-engine/magent", rev = "f14feb8c4f852f6293003adf2b73b94621105cdb" }
 openlifa.openas = "0.2.8"
-mlibs.json = { git = "https://github.com/meng-engine/mlibs", rev = "7c1392a110aafe738dbbccd56250b085cf979d57", features = ["reader"] }
-mlibs.ts = { git = "https://github.com/meng-engine/mlibs", rev = "7c1392a110aafe738dbbccd56250b085cf979d57" }    # declarations evaluated to their snapshots
-mlibs.xdef = { git = "https://github.com/meng-engine/mlibs", rev = "7c1392a110aafe738dbbccd56250b085cf979d57" }  # a snapshot's format checked before it is read
-mlibs.statechart = { git = "https://github.com/meng-engine/mlibs", rev = "7c1392a110aafe738dbbccd56250b085cf979d57" }  # a service plugin's life: started, ready, ended, given up
-mlibs.utils = { git = "https://github.com/meng-engine/mlibs", rev = "7c1392a110aafe738dbbccd56250b085cf979d57" } # mlibs.names: the nearest field for a mistyped one
-mlibs.ops = { git = "https://github.com/meng-engine/mlibs", rev = "7c1392a110aafe738dbbccd56250b085cf979d57" }   # a script plugin's catalog, read when it is activated
-mlibs.project = { git = "https://github.com/meng-engine/mlibs", rev = "7c1392a110aafe738dbbccd56250b085cf979d57" }  # a project's declared domains, which activate the plugins that serve them
+mlibs.json = { git = "https://github.com/meng-engine/mlibs", rev = "eb9f197adfa7bbe02324a17d43b82310ae8a35de", features = ["reader"] }
+mlibs.ts = { git = "https://github.com/meng-engine/mlibs", rev = "eb9f197adfa7bbe02324a17d43b82310ae8a35de" }    # declarations evaluated to their snapshots
+mlibs.xdef = { git = "https://github.com/meng-engine/mlibs", rev = "eb9f197adfa7bbe02324a17d43b82310ae8a35de" }  # a snapshot's format checked before it is read
+mlibs.statechart = { git = "https://github.com/meng-engine/mlibs", rev = "eb9f197adfa7bbe02324a17d43b82310ae8a35de" }  # a service plugin's life: started, ready, ended, given up
+mlibs.utils = { git = "https://github.com/meng-engine/mlibs", rev = "eb9f197adfa7bbe02324a17d43b82310ae8a35de" } # mlibs.names: the nearest field for a mistyped one
+mlibs.ops = { git = "https://github.com/meng-engine/mlibs", rev = "eb9f197adfa7bbe02324a17d43b82310ae8a35de" }   # a script plugin's catalog, read when it is activated
+mlibs.project = { git = "https://github.com/meng-engine/mlibs", rev = "eb9f197adfa7bbe02324a17d43b82310ae8a35de" }  # a project's declared domains, which activate the plugins that serve them
 mcpplibs.os    = "0.4.27"
 
 [dev-dependencies]
 mcpplibs.mtest = "0.11.7"
 # host_test: a built-in plugin serving the suite's sample design (meng.agent.cts's Poster).
-meng.agent.cts = { git = "https://github.com/meng-engine/magent", rev = "8ff4e3a5e3b2240ebf6f540dcb2f1f9019eff82b" }
+meng.agent.cts = { git = "https://github.com/meng-engine/magent", rev = "f14feb8c4f852f6293003adf2b73b94621105cdb" }
 
 [workspace]
 members = [

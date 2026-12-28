@@ -12,12 +12,11 @@ namespace workbench::cts {
     [[nodiscard]] virtual std::vector<meng::agent::Subject*> subjects() = 0;
   };
   struct Given {
-    std::vector<std::string> signals{…}, models{…}, places{…};
+    std::vector<std::string> signals, models, places;
   };
   struct Room {
     std::function<HostOptions()> options;
     std::function<std::unique_ptr<Beside>(PluginHost& host, std::shared_ptr<meng::agent::control::Levels> levels)> beside;
-    std::function<std::unique_ptr<meng::agent::DesignSubject>(PluginHost& host, std::string name)> files;
     Given given;
   };
   struct PluginProbe {

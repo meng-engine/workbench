@@ -9,10 +9,9 @@
 //     tables.lay(plugins, {.shown = "full"});       // as a plugin or a setting changes
 export module workbench.view;
 
+export import omui.app.view;  // what stands at a program's places: `omui::app::Places`
 export import omui.ui.base;
 export import workbench;
 export import :acts_shown;
-export import :documents;
 export import :motion;
 export import :tables;
-export import :words;

@@ -23,7 +23,7 @@ export namespace workbench::cts {
 // The contract the cases check, and its version.
 inline constexpr std::string_view contract = "workbench.plugin@1";
 
-// A built-in plugin a checked plugin may require (its manifest's `requires`), as the tool that has it gives it: its
+// A built-in plugin a checked plugin may require (its manifest's `needs.apps`), as the tool that has it gives it: its
 // manifest, and how it is made over a project's directory. The cases hold it beside the plugin that requires it, over
 // that plugin's fixtures — a copy of its `fixtures/` directory made for each case, the project its examples are
 // asked in (a designer's examples edit its domain's documents).
@@ -33,7 +33,7 @@ struct Provided {
 };
 
 // The program the plugin is checked for: the options of its host (its name, the interfaces it gives, how it reads a
-// manifest), and what it serves beside its plugins. As it is: a workbench that gives `workbench@1` and nothing besides.
+// manifest), and what it serves beside its plugins. As it is: one with the places every program has and nothing besides.
 struct Beside {
     virtual ~Beside() = default;
     [[nodiscard]] virtual std::vector<meng::agent::Subject*> subjects() = 0;
@@ -41,18 +41,16 @@ struct Beside {
 // What the program gives a view it places (its bar, a place of its desktop): signals and lists by name, and its own
 // items for the view's slots.
 struct Given {
-    std::vector<std::string> signals{bar_given.begin(), bar_given.end()}, models{bar_models.begin(), bar_models.end()}, places{bar_places.begin(), bar_places.end()};
+    std::vector<std::string> signals, models, places;
 };
 struct Room {
     std::function<HostOptions()> options;
     std::function<std::unique_ptr<Beside>(PluginHost& host, std::shared_ptr<meng::agent::control::Levels> levels)> beside;
-    // Of a program plugins are written in: a plugin's files as a design, which the design suite is run on. None: not run.
-    std::function<std::unique_ptr<meng::agent::DesignSubject>(PluginHost& host, std::string name)> files;
-    Given given;  // as it is: what a workbench's window gives its bar
+    Given given;
 };
 
 struct PluginProbe {
-    // The plugin's own directory: its manifest (`<name>.plugin.xdef.ts`) inside it, and the files it names.
+    // The plugin's own directory: its manifest (`<name>.app.xdef.ts`) inside it, and the files it names.
     std::filesystem::path directory;
     // What it may require. A requirement none of these meets is not held: the plugin is refused, saying which.
     std::vector<Provided> provided;

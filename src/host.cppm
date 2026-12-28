@@ -1,6 +1,6 @@
 // workbench:host — the plugin host (the design 2026-12-20 §9.3, §10, the plan's S3): plugins found, enabled and
 // activated by events — a kind of data opened, an operation asked, a domain declared — and deactivated; built-in
-// plugins made by their code, script plugins evaluated in a context of their own (workbench:script) and served as a
+// plugins made by their code, script plugins evaluated in a context of their own (omui.app) and served as a
 // subject whose operations are their catalog's, service plugins a program each (workbench:service), served the same. Plugins never call each other: they work together through
 // operations and what they observe; their requirements are declared and ordered here, a cycle refused.
 //
@@ -17,8 +17,7 @@ import mlibs.json;
 import openas;
 import meng.agent;
 import meng.agent.control;
-import :plugin;
-import :script;
+import :apps;
 import :service;
 
 export namespace workbench {
@@ -91,12 +90,13 @@ struct HostOptions {
     // How a manifest's file is read: a program with places of its own checks what is contributed to them. None:
     // `load_manifest`.
     std::function<std::expected<Manifest, std::vector<mlibs::json::Problem>>(const std::filesystem::path& file)> read;
-    // The interfaces it gives (`interfaces`): a plugin made for another is refused, saying what this host gives.
-    std::vector<std::string> gives{std::string(workbench_interface)};
+    // Whose places it has besides the common ones (`omui::app::interfaces`: "studio@1"): a plugin with views for another
+    // product alone is refused, saying so.
+    std::vector<std::string> gives;
     // How a request a script plugin makes unasked is answered (`answer_plugin`): the manifest it is given declares the
     // most it may do then. None: every such request is answered refused.
     std::function<std::string(const Manifest& plugin, std::string_view request)> request;
-    ScriptLimits limits;
+    omui::app::ScriptLimits limits;
     // A service plugin's bounds, within which its own budget lies, and the directory it runs in (the project's; empty:
     // this program's).
     ServiceLimits service_limits;
@@ -130,16 +130,16 @@ struct HostOptions {
 // Kept in `file` from now on (empty: the configuration directory again): a program that keeps them elsewhere, a test.
 void user_agreements_at(std::filesystem::path file);
 
-class PluginHost {
+class PluginHost final : public omui::app::Apps {
 public:
     explicit PluginHost(HostOptions options = {});
-    ~PluginHost();
+    ~PluginHost() override;
     PluginHost(const PluginHost&) = delete;
     PluginHost& operator=(const PluginHost&) = delete;
 
     // A built-in plugin: its manifest, and how it is made when it is activated.
     void add_builtin(Manifest manifest, Builtin make);
-    // The plugins of a directory: each a directory of its own holding `<name>.plugin.xdef.ts` (or its snapshot, `.json`).
+    // The plugins of a directory: each a directory of its own holding `<name>.app.xdef.ts` (or its snapshot, `.json`).
     // What could not be read is said, each problem where it is; a name found twice is said.
     std::vector<mlibs::json::Problem> discover(const std::filesystem::path& directory);
     // The plugin in this directory (its manifest inside it): its name, or what could not be read.
@@ -175,6 +175,14 @@ public:
     // view reads it again. Kept for the host's life.
     void on_change(std::function<void(std::string_view what, const PluginEntry& plugin)> told);
 
+    // As what shows their views has them (omui.app.view): those found that may run here, in the order they were found.
+    [[nodiscard]] std::vector<One> apps() const override;
+    void on_apps(std::function<void()> told) override;
+    // Told when a plugin's state may be another: an operation of it ran, or it was given one. Kept for the host's life.
+    void on_state_of(std::function<void(std::string_view plugin)> told) override;
+    // What a script plugin's `state` says now, as JSON. Error: it is not here, does not run, or keeps none.
+    [[nodiscard]] std::expected<std::string, std::string> state_of(std::string_view name) const override;
+
     // Events: the enabled plugins each activates, by name.
     std::vector<std::string> opened(std::string_view kind);
     std::vector<std::string> asked(std::string_view operation);
@@ -183,6 +191,12 @@ public:
     // and its members', mlibs.project's `domains_of` — activates the enabled plugins that serve it (`declared`). The
     // plugins activated, each once; error: its manifest does not read.
     std::expected<std::vector<std::string>, std::string> open_project(const std::filesystem::path& root);
+
+    // A plugin that is here no longer (its files were taken away): stopped, those that require it with it, and forgotten.
+    void remove(std::string name);
+    // A manifest's file as this host reads one (HostOptions::read).
+    [[nodiscard]] std::expected<Manifest, std::vector<mlibs::json::Problem>> read(const std::filesystem::path& file) const;
+    [[nodiscard]] const std::string& product() const noexcept;
 
     [[nodiscard]] std::vector<const PluginEntry*> plugins() const;
     [[nodiscard]] const PluginEntry* find(std::string_view name) const;
@@ -194,12 +208,12 @@ public:
     // again or given up; a script's state that has come to rest kept with the project (`<project>/.<product>/state/<plugin>.json`: what a
     // plugin was asked to remember is there when the project is opened again). Whether an answer is awaited, of a
     // service or of a built-in plugin that owes one: poll again soon.
-    bool poll();
+    bool poll() override;
     // Every script's state kept now; how many are not (one that could not be written, one that changed a moment ago).
-    void save();
-    [[nodiscard]] std::size_t unsaved() const;
+    void save() override;
+    [[nodiscard]] std::size_t unsaved() const override;
     // The subjects of the active plugins.
-    [[nodiscard]] std::vector<meng::agent::Subject*> subjects();
+    [[nodiscard]] std::vector<meng::agent::Subject*> subjects() override;
     // One plugin's, while it is active (none otherwise). A built-in plugin's are made again each time it activates
     // and gone once it stops: what keeps them keeps the plugin's name and asks again after a change.
     [[nodiscard]] std::vector<meng::agent::Subject*> subjects(std::string_view plugin);

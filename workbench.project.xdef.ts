@@ -14,7 +14,7 @@ export default defineProject({
         layers: { tools: "tools" },
         closures: [
             // what a desktop's core takes of it: no toolkit, no engine
-            { package: "workbench", never: ["omui", "meng", "sunrisepeak.hanim", "mcpplibs.mrender", "mstudio"] },
+            { package: "workbench", never: ["omui.core", "omui.viewdoc", "meng.sdk", "sunrisepeak.hanim", "mcpplibs.mrender", "mstudio"] },
         ],
     },
 });

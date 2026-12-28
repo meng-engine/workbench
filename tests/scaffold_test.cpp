@@ -18,7 +18,7 @@ namespace agent = meng::agent;
 namespace {
 
 // The templates' editors are places of a program where things are made.
-const std::vector<std::string> places{std::string(workbench::workbench_interface), "studio@1"};
+const std::vector<std::string> places{"studio@1"};
 
 struct Reply {
     std::string data, code, text;

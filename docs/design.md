@@ -6,7 +6,7 @@ workbench is what two interfaces have in common that are made of plugins and sha
 
 | Part | What it is |
 |---|---|
-| Manifest (`plugin@1`) | a plugin's name, version, role and tier; what it contributes and where; what activates it; what it requires; the most its operations may do (openas's effects); its author |
+| Manifest (`app@1`, omui's) | a plugin is an application: its name and version, its places, what starts it and what it needs, the most its operations may do (openas's effects), its author |
 | Host | finds plugins, enables and activates them by events, serves each as a subject, reloads one that changed, and says why one failed |
 | Script | a context of its own with the language alone: no files, no network, no clock; what it wants of others it asks through the plugin's session |
 | Service | a plugin that is a program: spoken to on its standard streams, bounded in memory, time and network, started again after it ends |

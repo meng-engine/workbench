@@ -10,8 +10,7 @@ import mlibs.json;
 import omui.view;
 import omui.viewdoc;
 import omui.ui.base;
-import omui.lang.ts;
-import mlibs.ts;
+import omui.app.view;
 import mcpplibs.os;
 
 namespace workbench::cts {
@@ -58,18 +57,6 @@ Reply ask(agent::Session& session, std::string_view line) {
         if (!ended) std::this_thread::sleep_for(std::chrono::microseconds(200));
     }
     return coming->out;
-}
-
-std::optional<std::filesystem::path> manifest_in(const std::filesystem::path& directory, std::size_t* count = nullptr) {
-    std::vector<std::filesystem::path> found;
-    std::error_code error;
-    for (const auto& file : std::filesystem::directory_iterator(mcpplibs::os::fs::extended(directory), error)) {
-        const std::string name = mcpplibs::os::fs::utf8(file.path().filename());
-        if (name.ends_with(".plugin.xdef.ts") || name.ends_with(".plugin.xdef.json")) found.push_back(directory / file.path().filename());
-    }
-    if (count) *count = found.size();
-    if (found.size() != 1) return std::nullopt;
-    return found.front();
 }
 
 std::optional<std::filesystem::path> cases_of(const std::filesystem::path& directory, std::string_view name) {
@@ -160,10 +147,14 @@ struct Desk {
         std::error_code error;
         for (const Requirement& requirement : manifest.requirements) {
             if (host->find(requirement.name)) continue;
-            for (const auto& folder : std::filesystem::directory_iterator(mcpplibs::os::fs::extended(home), error)) {
-                const auto place = home / folder.path().filename();
-                const auto file = folder.is_directory(error) && !mcpplibs::os::fs::utf8(place.filename()).starts_with('.') ? manifest_in(place) : std::nullopt;
-                if (!file || !mcpplibs::os::fs::utf8(file->filename()).starts_with(requirement.name + ".plugin.")) continue;
+            // A directory of its own there, or one installed there (a version of each, by the record).
+            std::vector<std::filesystem::path> places;
+            for (const auto& folder : std::filesystem::directory_iterator(mcpplibs::os::fs::extended(home), error))
+                if (const auto name = folder.path().filename(); folder.is_directory(error) && !mcpplibs::os::fs::utf8(name).starts_with('.')) places.push_back(home / name);
+            if (const auto installed = omui::app::Applications(home).find(requirement.name)) places.push_back(installed->directory);
+            for (const std::filesystem::path& place : places) {
+                const auto file = omui::app::manifest_in(place);
+                if (!file || !mcpplibs::os::fs::utf8(file->filename()).starts_with(requirement.name + ".app.")) continue;
                 if (const auto found = host->discover_plugin(place); !found || !beside(host->find(*found)->manifest)) continue;
                 if (auto enabled = host->enable(requirement.name); !enabled) {
                     why = enabled.error();
@@ -251,17 +242,6 @@ void elements(const mlibs::json::Node& node, std::string_view pointer, std::vect
     }
 }
 
-std::vector<std::string> views_of(const Manifest& manifest) {
-    std::vector<std::string> out;
-    for (const auto& editor : manifest.editors) out.push_back(editor.view);
-    for (const auto& panel : manifest.panels) out.push_back(panel.view);
-    for (const auto& card : manifest.cards) out.push_back(card.view);
-    for (const auto& widget : manifest.widgets) out.push_back(widget.view);
-    for (const auto& view : manifest.desk) out.push_back(view.view);
-    if (!manifest.bar.empty()) out.push_back(manifest.bar);
-    return out;
-}
-
 // A domain plugin as the design suite takes one: a designed subject that holds its desk, everything its plugin's.
 // `files`: the plugin's own files as a design (PluginDesign), on a copy of its directory made for it — the design
 // suite writes what it is given and the plugin checked is left as it was.
@@ -281,7 +261,7 @@ public:
         }
         desk_ = std::make_unique<Desk>(probe, held, directory.parent_path());
         if (files && desk_->held()) {
-            files_ = probe.room.files(*desk_->host, desk_->name);
+            files_ = std::make_unique<PluginDesign>(*desk_->host, desk_->name);
             inner_ = files_.get();
         } else {
             inner_ = desk_->held() ? desk_->plugin() : nullptr;
@@ -340,16 +320,6 @@ void registered() {
     std::call_once(once, [] { omui::register_base_components(); });
 }
 
-// A view document's JSON (`….ts` evaluated); why it is none.
-std::expected<std::string, std::string> view_json_of(const std::filesystem::path& directory, std::string_view view) {
-    const auto path = directory / mcpplibs::os::fs::from_utf8(view);
-    if (view.ends_with(".json")) return std::string(mcpplibs::os::fs::read(path).value_or(""));
-    auto data = mlibs::ts::evaluate(path, omui::lang::ts::data_options({}));  // a tool in a page too
-    if (!data) return std::unexpected(std::format("`{}` evaluates: {}", view, data.error().text()));
-    if (data->kind != "view") return std::unexpected(std::format("`{}`'s default export is defineView(…) from \"openmui/define\", not a {}", view, data->kind));
-    return std::move(data->json);
-}
-
 // What a view says that is not a message: a text, a label, a hint written in it, words in it.
 void bare_words(const mlibs::json::Node& at, std::vector<std::string>& out) {
     constexpr std::array<std::string_view, 5> said{"text", "label", "placeholder", "hint", "title"};
@@ -396,7 +366,7 @@ std::vector<std::string> case_ids() { return {ids.begin(), ids.end()}; }
 std::vector<std::string> capabilities(const PluginProbe& probe) {
     const std::filesystem::path& directory = probe.directory;
     std::vector<std::string> out;
-    const auto file = manifest_in(directory);
+    const auto file = omui::app::manifest_in(directory);
     if (!file) return out;
     const auto manifest = read_as(probe, *file);
     if (!manifest) return out;
@@ -424,7 +394,7 @@ std::vector<std::string> capabilities(const PluginProbe& probe) {
 void declare(const PluginProbe& probe, mlibs::cts::Against who, std::source_location at) {
     const std::filesystem::path directory = probe.directory;
     const auto manifest_of = [probe](const std::filesystem::path& file) { return read_as(probe, file); };
-    const auto file = manifest_in(directory);
+    const auto file = omui::app::manifest_in(directory);
     const auto manifest = file ? manifest_of(*file) : std::expected<Manifest, std::vector<mlibs::json::Problem>>(std::unexpected(std::vector<mlibs::json::Problem>{}));
     if (who.subject.empty()) who.subject = manifest ? manifest->name : mcpplibs::os::fs::utf8(directory.filename());
     const std::vector<std::string> has = capabilities(probe);
@@ -435,16 +405,14 @@ void declare(const PluginProbe& probe, mlibs::cts::Against who, std::source_loca
         who,
         [&] {
             mlibs::cts::declare({.id = "plugin.manifest", .contract = of, .level = Level::semantic, .needs = {}, .body = [directory, manifest_of](Check& check) {
-                                     std::size_t count = 0;
-                                     const auto found = manifest_in(directory, &count);
-                                     if (!check.that(found.has_value(), std::format("one manifest in {} (<name>.plugin.xdef.ts), not {}", mcpplibs::os::fs::generic_utf8(directory), count)))
-                                         return;
+                                     const auto found = omui::app::manifest_in(directory);
+                                     if (!check.that(found.has_value(), found ? std::string() : found.error())) return;
                                      const auto read = manifest_of(*found);
                                      if (!check.that(read.has_value(), read ? std::string() : std::format("the manifest reads: {}", to_text(read.error())))) return;
                                      std::vector<std::string> named = read->catalogs;
                                      // (A service's program may be one on PATH, or have the system's ending: `plugin.activate` starts it.)
                                      if (!read->entry.empty() && read->tier != Tier::service) named.push_back(read->entry);
-                                     std::ranges::copy(views_of(*read), std::back_inserter(named));
+                                     for (const omui::app::Placed& one : omui::app::views_of(*read)) named.push_back(one.file);
                                      for (const std::string& each : named) {
                                          std::error_code error;
                                          check.that(std::filesystem::is_regular_file(mcpplibs::os::fs::extended(directory / mcpplibs::os::fs::from_utf8(each)), error),
@@ -453,10 +421,11 @@ void declare(const PluginProbe& probe, mlibs::cts::Against who, std::source_loca
                                      check.evidence("files", std::to_string(named.size()));
                                  }},
                                 at);
-            mlibs::cts::declare({.id = "plugin.activate", .contract = of, .level = Level::semantic, .needs = {"code"}, .body = [probe](Check& check) {
+            mlibs::cts::declare({.id = "plugin.activate", .contract = of, .level = Level::semantic, .needs = {}, .body = [probe, code = std::ranges::contains(has, "code")](Check& check) {
                                      Desk desk(probe);
                                      if (!check.that(desk.held(), std::format("enabled and activated beside a workbench: {}", desk.why))) return;
                                      check.that(desk.entry()->state == PluginState::active, "it is active");
+                                     if (!code) return check.evidence("subject", "none: it is what it shows");
                                      agent::Subject* subject = desk.plugin();
                                      if (!check.that(subject != nullptr, "it serves a subject")) return;
                                      check.that(!subject->operations().empty(), "its subject serves its catalog's operations");
@@ -548,13 +517,13 @@ void declare(const PluginProbe& probe, mlibs::cts::Against who, std::source_loca
                 at);
             mlibs::cts::declare(
                 {.id = "plugin.views.ids", .contract = of, .level = Level::semantic, .needs = {"face"}, .body = [directory, manifest_of](Check& check) {
-                     const auto found = manifest_in(directory);
+                     const auto found = omui::app::manifest_in(directory);
                      const auto read = found ? manifest_of(*found) : std::expected<Manifest, std::vector<mlibs::json::Problem>>(std::unexpected(std::vector<mlibs::json::Problem>{}));
                      if (!check.that(read.has_value(), "the manifest reads")) return;
                      registered();
                      std::size_t nodes = 0;
-                     for (const std::string& view : views_of(*read)) {
-                         const auto json = view_json_of(directory, view);
+                     for (const auto& [place, id, view] : omui::app::views_of(*read)) {
+                         const auto json = omui::app::read_view(directory / mcpplibs::os::fs::from_utf8(view));
                          if (!check.that(json.has_value(), json ? std::string() : json.error())) continue;
                          const omui::viewdoc::ReadResult document = omui::viewdoc::read(*json, {.file = view});
                          for (const omui::viewdoc::Diagnostic& diagnostic : document.diagnostics)
@@ -576,7 +545,7 @@ void declare(const PluginProbe& probe, mlibs::cts::Against who, std::source_loca
                 at);
             mlibs::cts::declare(
                 {.id = "plugin.given", .contract = of, .level = Level::semantic, .needs = {"placed"}, .body = [directory, manifest_of, given = probe.room.given](Check& check) {
-                     const auto found = manifest_in(directory);
+                     const auto found = omui::app::manifest_in(directory);
                      const auto read = found ? manifest_of(*found) : std::expected<Manifest, std::vector<mlibs::json::Problem>>(std::unexpected(std::vector<mlibs::json::Problem>{}));
                      if (!check.that(read.has_value(), "the manifest reads")) return;
                      registered();
@@ -586,7 +555,7 @@ void declare(const PluginProbe& probe, mlibs::cts::Against who, std::source_loca
                      // What it places of the program's own, each once; any other slot stays empty.
                      std::size_t placed = 0;
                      for (const std::string& view : views) {
-                         const auto json = view_json_of(directory, view);
+                         const auto json = omui::app::read_view(directory / mcpplibs::os::fs::from_utf8(view));
                          if (!check.that(json.has_value(), json ? std::string() : json.error())) continue;
                          omui::viewdoc::PlacedOptions window;
                          window.load.file = view;
@@ -600,7 +569,7 @@ void declare(const PluginProbe& probe, mlibs::cts::Against who, std::source_loca
                 at);
             mlibs::cts::declare(
                 {.id = "plugin.words", .contract = of, .level = Level::semantic, .needs = {"words"}, .body = [directory, manifest_of](Check& check) {
-                     const auto found = manifest_in(directory);
+                     const auto found = omui::app::manifest_in(directory);
                      const auto read = found ? manifest_of(*found) : std::expected<Manifest, std::vector<mlibs::json::Problem>>(std::unexpected(std::vector<mlibs::json::Problem>{}));
                      if (!check.that(read.has_value(), "the manifest reads")) return;
                      registered();
@@ -608,13 +577,13 @@ void declare(const PluginProbe& probe, mlibs::cts::Against who, std::source_loca
                      for (const auto& [language, messages] : read->messages)
                          for (const auto& [key, message] : english) check.that(messages.contains(key), std::format("`{}` says `{}` too", language, key));
                      std::size_t named = 0;
-                     for (const std::string& view : views_of(*read)) {
-                         const auto json = view_json_of(directory, view);
+                     for (const auto& [place, id, view] : omui::app::views_of(*read)) {
+                         const auto json = omui::app::read_view(directory / mcpplibs::os::fs::from_utf8(view));
                          const auto parsed = json ? mlibs::json::Document::parse(*json, view) : std::expected<mlibs::json::Document, mlibs::json::Problem>(std::unexpect);
                          if (!check.that(parsed.has_value(), std::format("`{}` reads", view))) continue;
                          std::vector<std::string> bare;
                          bare_words(parsed->root(), bare);
-                         for (const std::string& one : bare) check.that(false, std::format("`{}` says {} in one language: a message of `contributes.messages`, `{{ tr: \"{}.<key>\" }}`", view, one, read->name));
+                         for (const std::string& one : bare) check.that(false, std::format("`{}` says {} in one language: a message of its `messages`, `{{ tr: \"{}.<key>\" }}`", view, one, read->name));
                          std::set<std::string> keys;
                          named_words(parsed->root(), keys);
                          const std::string own = read->name + ".";
@@ -636,7 +605,7 @@ void declare(const PluginProbe& probe, mlibs::cts::Against who, std::source_loca
                      Desk desk(probe);
                      if (!check.that(desk.held(), std::format("held: {}", desk.why))) return;
                      auto person = desk.session();
-                     const ScriptLimits host{};
+                     const omui::app::ScriptLimits host{};
                      const auto given = desk.entry()->manifest.time_budget;
                      const double time = static_cast<double>((given.count() > 0 ? given : host.time).count());
                      // Whatever else the machine does only adds to a call: an operation's shortest is its own cost, and
@@ -755,10 +724,11 @@ void declare(const PluginProbe& probe, mlibs::cts::Against who, std::source_loca
         at);
     // Its files as a design (the dev session's `plugin` subject): the design suite on a copy, writing its cases — or,
     // without them, its entry — with a line more, which still loads.
-    if (manifest && manifest->tier == Tier::script && probe.room.files) {
+    if (manifest && manifest->tier == Tier::script) {
         const auto cases = cases_of(directory, manifest->name);
         // Its cases; without them its code, else what it shows.
-        const std::string path = cases ? mcpplibs::os::fs::generic_utf8(cases->filename()) : !manifest->entry.empty() ? manifest->entry : !manifest->bar.empty() ? manifest->bar : manifest->editors.empty() ? std::string() : manifest->editors.front().view;
+        const auto shown = omui::app::views_of(*manifest);
+        const std::string path = cases ? mcpplibs::os::fs::generic_utf8(cases->filename()) : !manifest->entry.empty() ? manifest->entry : shown.empty() ? std::string() : shown.front().file;
         const std::string text = mcpplibs::os::fs::read(directory / mcpplibs::os::fs::from_utf8(path)).value_or("");
         agent::cts::DesignProbe files{.make = [probe]() -> std::unique_ptr<agent::DesignSubject> { return std::make_unique<HostedDesign>(probe, true); },
                                       .address = path,

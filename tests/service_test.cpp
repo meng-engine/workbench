@@ -98,8 +98,8 @@ struct Desk {
         std::filesystem::create_directories(project);
         const auto put = [&](std::string name, std::string_view text) { expect(fatal(os::fs::write_atomic(directory / name, text).has_value())); };
         put(std::format("{}.ops.xdef.json", how), catalog);
-        put(std::format("{}.plugin.xdef.json", how),
-            std::format(R"({{"$format":"plugin@1","plugin":{{"name":"{0}","version":"0.1.0","role":"service","tier":"service","entry":{1},"arguments":["--serve","{0}"],"catalogs":["{0}.ops.xdef.json"],"effects":["read","reversible"]{2}}}}})", how,
+        put(std::format("{}.app.xdef.json", how),
+            std::format(R"({{"$format":"app@1","app":{{"name":"{0}","version":"0.1.0","entry":{1},"arguments":["--serve","{0}"],"catalogs":["{0}.ops.xdef.json"],"effects":["read","reversible"]{2}}}}})", how,
                         mlibs::quote::json(os::fs::utf8(itself)), more));
         host = std::make_unique<workbench::PluginHost>([&] {
             workbench::HostOptions options;

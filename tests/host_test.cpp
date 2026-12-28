@@ -1,7 +1,7 @@
 // The plugin host (the plan's S3): plugins found in a directory, a bad manifest said where it is; a built-in plugin
 // enabled, activated at once and deactivated; a script plugin activated by the operation that names it, served as a
 // subject, asking the workbench through the host and nothing else; a catalog's effect beyond the manifest's refused;
-// requirements checked, a circle broken; a plugin for another workbench refused with the way out; a script changed
+// requirements checked, a circle broken; a plugin with views for another program alone refused; a script changed
 // and reloaded, served at once; a project's declared domains activating the plugins that serve them.
 import std;
 import mlibs.json;
@@ -18,13 +18,12 @@ namespace {
 
 const std::filesystem::path plugins = std::filesystem::path(__FILE__).parent_path() / "data" / "plugins";
 
-workbench::Manifest manifest(std::string name, std::vector<std::string> needs = {}, std::string base = "workbench@1") {
+workbench::Manifest manifest(std::string name, std::vector<std::string> needs = {}) {
     workbench::Manifest out;
     out.name = std::move(name);
     out.version = {0, 1, 0};
     out.role = workbench::Role::service;
     out.tier = workbench::Tier::builtin;
-    out.base = std::move(base);
     for (std::string& requirement : needs) out.requirements.push_back({.name = std::move(requirement), .range = "^0.1"});
     return out;
 }
@@ -71,7 +70,7 @@ static UTest cases{"workbench.host", [] {
         workbench::PluginHost host;
         const auto problems = host.discover(plugins);
         expect(host.find("notes") != nullptr && host.find("greedy") != nullptr && host.find("broken") == nullptr);
-        expect(std::ranges::any_of(problems, [](const mlibs::json::Problem& problem) { return problem.at == "/plugin/version" && problem.message.contains("broken"); }))
+        expect(std::ranges::any_of(problems, [](const mlibs::json::Problem& problem) { return problem.at == "/app/version" && problem.message.contains("broken"); }))
             << workbench::to_text(problems);
         expect(host.find("notes")->state == workbench::PluginState::found && host.find("notes")->code != 0);
     };
@@ -162,7 +161,7 @@ static UTest cases{"workbench.host", [] {
             other.add_builtin(one, make);
             (void)other.enable("poster");
             const workbench::PluginEntry* entry = other.find("poster");
-            expect(entry->state == workbench::PluginState::failed && entry->why.contains(std::format("/plugin/contributes/acts/{}: ", key)) && other.subjects().empty()) << key << ": " << entry->why;
+            expect(entry->state == workbench::PluginState::failed && entry->why.contains(std::format("/app/acts/{}: ", key)) && other.subjects().empty()) << key << ": " << entry->why;
         }
     };
 
@@ -221,38 +220,16 @@ static UTest cases{"workbench.host", [] {
         (void)circle.enable("b");  // enabled; not active, as `a` is not
         const auto round = circle.enable("a");
         expect(!round && round.error().contains("circle") && circle.find("a")->state == workbench::PluginState::refused) << (round ? "" : round.error());
-        workbench::PluginHost later;
-        later.add_builtin(manifest("future", {}, "workbench@2"), make);
-        const auto future = later.enable("future");
-        expect(!future && future.error().contains("workbench@2") && future.error().contains("use a version")) << (future ? "" : future.error());
-    };
-
-    "a script has the language alone: a file outside its directory, a loop that does not end, each said"_test = [] {
-        const auto directory = temp_dir() / "plugins-sandbox";
-        std::error_code error;
-        std::filesystem::remove_all(directory, error);
-        std::filesystem::create_directories(directory);
-        const auto write = [&](std::string_view name, std::string_view text) { (void)mcpplibs::os::fs::write_atomic(directory / name, text); };
-        write("outside.ts", R"(import { secret } from "/etc/passwd"; export const x = secret;)");
-        const auto outside = workbench::ScriptContext::open(directory / "outside.ts", {});
-        expect(!outside && outside.error().contains("no files, network or processes")) << (outside ? "" : outside.error());
-        write("loop.ts", R"(import { operation } from "workbench/plugin"; operation("spin", () => { for (;;) {} });)");
-        auto loop = workbench::ScriptContext::open(directory / "loop.ts", {}, {.time = std::chrono::milliseconds(50)});
-        expect(loop.has_value()) << (loop ? "" : loop.error());
-        if (!loop) return;
-        const auto spun = (*loop)->call("spin", "{}");
-        expect(!spun && spun.error().contains("ran out of its time")) << (spun ? *spun : spun.error());
-        // A call that calls itself without end is out of its stack, said; the script serves what is asked next.
-        write("deep.ts", R"(import { operation } from "workbench/plugin"; const down = (n) => 1 + down(n + 1); operation("dive", () => down(0)); operation("float", () => 1);)");
-        auto deep = workbench::ScriptContext::open(directory / "deep.ts", {});
-        expect(fatal(deep.has_value())) << (deep ? "" : deep.error());
-        for (int time = 0; time < 2; ++time) {
-            const auto dived = (*deep)->call("dive", "{}");
-            expect(!dived && dived.error().contains("Maximum call stack size exceeded")) << (dived ? *dived : dived.error());
-        }
-        expect((*deep)->call("float", "{}").has_value());
-        write("clock.ts", R"(export const now = typeof Date;)");
-        expect(workbench::ScriptContext::open(directory / "clock.ts", {}).has_value()) << "no clock, and no failure for asking";
+        // One whose views are another product's alone has nothing to do here; its code would have.
+        workbench::PluginHost here({.gives = {"studio@1"}});
+        workbench::Manifest strip = manifest("strip"), ribbon = manifest("ribbon"), both = manifest("both");
+        strip.interfaces = {"desk@1"}, strip.desk = {{.place = "bar", .id = "strip", .view = "strip.view.xdef.ts"}};
+        ribbon.interfaces = {"studio@1"}, ribbon.bar = "ribbon.view.xdef.ts";
+        both = strip, both.name = "both", both.cards = {{.id = "strip", .view = "strip.view.xdef.ts"}};
+        for (const auto& each : {strip, ribbon, both}) here.add_builtin(each, make);
+        const auto elsewhere = here.enable("strip");
+        expect(!elsewhere && elsewhere.error().contains("a desktop")) << (elsewhere ? "" : elsewhere.error());
+        expect(here.enable("ribbon").has_value() && here.enable("both").has_value());
     };
 
     "a plugin reloaded: those that require it and were serving are started again after it; one that no longer can says why"_test = [] {
@@ -262,10 +239,10 @@ static UTest cases{"workbench.host", [] {
         const auto put = [&](std::string_view name, std::string_view version, std::string_view requires_) {
             std::filesystem::create_directories(directory / name);
             const std::string manifest = std::format(
-                "import {{ definePlugin }} from \"workbench/define\";\nexport default definePlugin({{ name: \"{0}\", version: \"{1}\", role: \"view\", tier: \"script\", requires: [{2}],\n"
-                "  contributes: {{ panels: [{{ id: \"{0}\", view: \"panel.view.xdef.ts\", place: \"right\" }}] }} }});\n",
+                "import {{ defineApp }} from \"omui/define\";\nexport default defineApp({{ name: \"{0}\", version: \"{1}\", needs: {{ apps: [{2}] }},\n"
+                "  places: {{ cards: [{{ id: \"{0}\", view: \"card.view.xdef.ts\" }}] }} }});\n",
                 name, version, requires_);
-            (void)mcpplibs::os::fs::write_atomic(directory / name / "it.plugin.xdef.ts", manifest);
+            (void)mcpplibs::os::fs::write_atomic(directory / name / "it.app.xdef.ts", manifest);
         };
         put("base", "0.1.0", "");
         put("middle", "0.1.0", "\"base@^0.1\"");
@@ -291,7 +268,7 @@ static UTest cases{"workbench.host", [] {
         expect(host.reload("base").has_value());
         expect(state("middle") == workbench::PluginState::active && state("top") == workbench::PluginState::active) << host.find("middle")->why;
         // A manifest that does not read leaves them saying so, and reading again brings them back.
-        (void)mcpplibs::os::fs::write_atomic(directory / "base" / "it.plugin.xdef.ts", "export default 1;\n");
+        (void)mcpplibs::os::fs::write_atomic(directory / "base" / "it.app.xdef.ts", "export default 1;\n");
         expect(!host.reload("base").has_value());
         expect(state("middle") != workbench::PluginState::active && host.find("middle")->why.contains("base")) << host.find("middle")->why;
         put("base", "0.1.2", "");

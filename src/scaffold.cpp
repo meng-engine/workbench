@@ -7,6 +7,7 @@ import mlibs.json.reader;
 import mlibs.xdef;
 import mcpplibs.os;
 import mlibs.quote;
+import mlibs.ts;
 
 namespace workbench {
 
@@ -40,51 +41,41 @@ std::optional<std::string> left_open(std::string_view text) {
 
 constexpr std::string_view manifest_text = R"ts(// {{name}}: a script plugin, as `mstudio plugin new` wrote it — notes kept by key{{about}}. `mstudio plugin check`
 // runs it through Meng Studio's suite (mstudio.plugin.cts); `mstudio plugin dev` serves it, its changes at once.
-import { definePlugin } from "workbench/define";
+import { defineApp } from "omui/define";
 
-export default definePlugin({
+export default defineApp({
   name: "{{name}}",
   version: "0.1.0",
-  role: "{{role}}",
-  tier: "script",
-  base: "{{base}}",{{design}}
-  catalogs: ["{{name}}.ops.xdef.ts"],
-  entry: "main.ts",{{contributes}}
-  activation: { operations: ["{{name}}.*"] },
+  entry: "main.ts",
+  catalogs: ["{{name}}.ops.xdef.ts"],{{design}}{{places}}
+  starts: { operations: ["{{name}}.*"] },
   effects: ["read", "reversible"],
   budget: { time: "50ms", memory: "8MB" },{{author}}
 });
 )ts";
 
 // Its editor, and what its views say in each language, a key below its name (`tr: "notes.title"`).
-constexpr std::string_view contributes_text = R"ts(
-  contributes: {
-    editors: [{ id: "{{id}}", opens: ["{{name}}"], view: "{{view}}" }],
-    messages: {
-      en: { editor: { "{{id}}": "{{title}}" }, title: "{{title}}", shown: "{$count} shown", more: "Show more", add: "Add a note" },
-      "zh-Hans": { editor: { "{{id}}": "{{title}}" }, title: "{{title}}", shown: "已显示 {$count} 条", more: "再显示一条", add: "加一条便笺" },
-    },
+constexpr std::string_view places_text = R"ts(
+  places: { studio: { editors: [{ id: "{{id}}", opens: ["{{name}}"], view: "{{view}}" }] } },
+  messages: {
+    en: { editor: { "{{id}}": "{{title}}" }, title: "{{title}}", shown: "{$count} shown", more: "Show more", add: "Add a note" },
+    "zh-Hans": { editor: { "{{id}}": "{{title}}" }, title: "{{title}}", shown: "已显示 {$count} 条", more: "再显示一条", add: "加一条便笺" },
   },)ts";
 
 // A bar for the window: its manifest, and the view it is.
 constexpr std::string_view bar_manifest_text = R"ts(// {{name}}: a bar for Meng Studio's window, as `mstudio plugin new --face bar` wrote it — what it shows it is given, what its
 // items do are the window's verbs, so it has no code of its own. A press on "Use its bar" in Plugins (or on Mui) puts it
 // over the window; Mui herself, at its start, is the program's. `mstudio plugin check` runs it through the suite.
-import { definePlugin } from "workbench/define";
+import { defineApp } from "omui/define";
 
-export default definePlugin({
+export default defineApp({
   name: "{{name}}",
   summary: "A bar for the window",
   version: "0.1.0",
-  role: "view",
-  tier: "script",
-  base: "workbench@1",
-  contributes: {
-    bar: "{{view}}",
-    messages: {
-      en: { find: "Find a command", more: "What was left out", undo: "Undo {$what}", undo_none: "Nothing of yours to undo" },
-      "zh-Hans": { find: "查找命令", more: "收起的各项", undo: "撤销 {$what}", undo_none: "没有可以撤销的更改" },
-    },
+  places: { studio: { bar: "{{view}}" } },
+  messages: {
+    en: { find: "Find a command", more: "What was left out", undo: "Undo {$what}", undo_none: "Nothing of yours to undo" },
+    "zh-Hans": { find: "查找命令", more: "收起的各项", undo: "撤销 {$what}", undo_none: "没有可以撤销的更改" },
   },
   effects: ["read"],{{author}}
 });
@@ -238,7 +229,7 @@ export default defineOps({
 
 constexpr std::string_view main_text = R"ts(// {{name}}'s code: its operations (its catalog's, {{name}}.ops.xdef.ts), its state{{designs}}. A plugin has the language
 // alone — no files, network, processes, clock or randomness — and reaches the workbench only by `request`.
-import { operation, state{{import}} } from "workbench/plugin";
+import { operation, state{{import}} } from "omui/app";
 
 type Notes = { [key: string]: string };
 let notes: Notes = {{first}};
@@ -367,11 +358,9 @@ std::expected<std::vector<TemplateFile>, std::string> plugin_template(const Plug
         {"id", id},
         {"view", view},
         {"title", title},
-        {"role", std::string(role_name(ask.role))},
         {"about", domain ? std::string(", a domain whose design the generic editors read") : face ? std::string(", with an editor of its own") : std::string()},
         {"design", domain ? std::string("\n  design: \"meng.agent.design@1\",") : std::string()},
-        {"base", std::string(face ? "studio@1" : workbench_interface)},
-        {"contributes", face ? filled(contributes_text, {{"id", id}, {"name", ask.name}, {"view", view}, {"title", title}}) : std::string()},
+        {"places", face ? filled(places_text, {{"id", id}, {"name", ask.name}, {"view", view}, {"title", title}}) : std::string()},
         {"author", ask.author.empty() ? std::string() : std::format("\n  author: {},", mlibs::quote::json(ask.author))},
         {"designs", domain ? std::string(" and its design") : std::string()},
         {"import", domain ? std::string(", design") : std::string()},
@@ -385,11 +374,11 @@ std::expected<std::vector<TemplateFile>, std::string> plugin_template(const Plug
     const auto put = [&](std::string_view path, std::string_view text) { out.push_back({.path = mcpplibs::os::fs::from_utf8(path), .text = filled(text, values)}); };
     if (ask.face == Face::bar) {
         if (ask.role != Role::view) return std::unexpected(std::format("a bar is a view, not a {}: --role view", role_name(ask.role)));
-        put(std::format("{}.plugin.xdef.ts", ask.name), bar_manifest_text);
+        put(std::format("{}.app.xdef.ts", ask.name), bar_manifest_text);
         put(view, bar_view_text);
         put(std::format("ui/fixtures/{}.default.fixture.xdef.ts", id), bar_fixture_text);
     } else {
-        put(std::format("{}.plugin.xdef.ts", ask.name), manifest_text);
+        put(std::format("{}.app.xdef.ts", ask.name), manifest_text);
         put(std::format("{}.ops.xdef.ts", ask.name), catalog_text);
         put("main.ts", main_text);
         put(std::format("{}.cases.xdef.ts", ask.name), cases_text);
@@ -454,7 +443,10 @@ std::expected<PluginCases, std::vector<mlibs::json::Problem>> read_cases(std::st
 }
 
 std::expected<PluginCases, std::vector<mlibs::json::Problem>> load_cases(const std::filesystem::path& file) {
-    auto snapshot = declared_snapshot(file, "cases");
+    constexpr std::array kinds{mlibs::ts::DefinedKind{"cases", 1}};
+    mlibs::ts::DataOptions options;
+    options.modules.push_back({"workbench/define", mlibs::ts::define_module(kinds)});
+    auto snapshot = declared_snapshot(file, "cases", std::move(options));
     if (!snapshot) return std::unexpected(std::move(snapshot.error()));
     return read_cases(*snapshot, mcpplibs::os::fs::generic_utf8(file));
 }
