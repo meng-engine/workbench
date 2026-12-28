@@ -1,0 +1,34 @@
+== workbench.cts
+export import mlibs.cts;
+export import workbench;
+namespace workbench::cts {
+  inline constexpr std::string_view contract = "workbench.plugin@1";
+  struct Provided {
+    Manifest manifest;
+    std::function<std::unique_ptr<Plugin>(const std::filesystem::path& project)> make;
+  };
+  struct Beside {
+    virtual ~Beside() = default;
+    [[nodiscard]] virtual std::vector<meng::agent::Subject*> subjects() = 0;
+  };
+  struct Given {
+    std::vector<std::string> signals{…}, models{…}, places{…};
+  };
+  struct Room {
+    std::function<HostOptions()> options;
+    std::function<std::unique_ptr<Beside>(PluginHost& host, std::shared_ptr<meng::agent::control::Levels> levels)> beside;
+    std::function<std::unique_ptr<meng::agent::DesignSubject>(PluginHost& host, std::string name)> files;
+    Given given;
+  };
+  struct PluginProbe {
+    std::filesystem::path directory;
+    std::vector<Provided> provided;
+    Room room;
+  };
+  [[nodiscard]] std::vector<std::string> capabilities(const PluginProbe& probe);
+  void declare(const PluginProbe& probe, mlibs::cts::Against who = {…}, std::source_location at = std::source_location::current());
+  [[nodiscard]] mlibs::cts::Tally check(const PluginProbe& probe);
+  [[nodiscard]] std::string report(const mlibs::cts::Tally& tally, const std::filesystem::path& directory);
+  [[nodiscard]] bool passed(std::string_view report);
+  [[nodiscard]] std::vector<std::string> case_ids();
+}

@@ -1,0 +1,43 @@
+# workbench.cts — the plugin suite (D-521): a plugin held headless in a host as a program holds it, and what it must do
+# to be a plugin of that program, as cases on mlibs.cts — its manifest,
+# its operations decided, its commands reachable without a window, an undo that gives its state back byte for byte,
+# its views' explicit ids, its budget, its state across a reload, nothing beyond its author's level, its own cases,
+# and a domain's design through meng.agent.cts's suite. Every program whose interface is made of plugins runs it.
+[package]
+namespace   = "workbench"
+name        = "cts"
+version     = "0.1.0"
+description = "The plugin suite: a plugin's manifest, operations, undo, views, budget, reload, author and design, as conformance cases"
+license     = "Apache-2.0"
+platforms   = ["linux", "macos", "windows"]
+repo        = "https://github.com/meng-engine/workbench"
+
+[package.metadata.openmui]
+maturity = "preview"  # release plan §2.1: stable, preview or experimental (lint maturity)
+separate = "suite: it reads views with omui's view documents and the base components, which the core of a workbench does not take"
+kind = "tool"
+reexports = ["mlibs.cts"]  # what its interface re-exports (lint module-closure; workbench is its family)
+agent = { library = "the suite a plugin is held to: a record a case, through the sessions an agent has" }
+
+[targets.workbench-cts]
+kind = "lib"
+
+[build]
+sources = ["src/*.cppm", "src/*.cpp"]
+
+[dependencies]
+workbench = { path = "../../." }
+meng.agent = { git = "https://github.com/meng-engine/magent", rev = "d0e256c88a3e2c2d3e8d884adfdee6a5f926d88a" }
+"meng.agent.control" = { git = "https://github.com/meng-engine/magent", rev = "d0e256c88a3e2c2d3e8d884adfdee6a5f926d88a" }
+"meng.agent.cts" = { git = "https://github.com/meng-engine/magent", rev = "d0e256c88a3e2c2d3e8d884adfdee6a5f926d88a" }
+openlifa.openas = "0.2.8"
+mlibs.cts = { git = "https://github.com/meng-engine/mlibs", rev = "e05e0be3d5a55177f33a4b91c75a191fce3cbcfc" }
+mlibs.json = { git = "https://github.com/meng-engine/mlibs", rev = "e05e0be3d5a55177f33a4b91c75a191fce3cbcfc" }
+omui.viewdoc = { git = "https://github.com/meng-engine/omui", rev = "9b9280874e2b026601847bb429c59fc631d8faf4" }
+omui.ui.base = { git = "https://github.com/meng-engine/omui", rev = "9b9280874e2b026601847bb429c59fc631d8faf4" }  # the components a view names, registered
+omui.lang.ts = { git = "https://github.com/meng-engine/omui", rev = "9b9280874e2b026601847bb429c59fc631d8faf4" }           # a view's `defineView` ("openmui/define") evaluated
+mlibs.ts = { git = "https://github.com/meng-engine/mlibs", rev = "e05e0be3d5a55177f33a4b91c75a191fce3cbcfc" }              # … by mlibs.ts, in a window and in a page
+mcpplibs.os    = "0.4.27"
+
+[dev-dependencies]
+mcpplibs.mtest = "0.11.7"
