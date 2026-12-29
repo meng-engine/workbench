@@ -34,7 +34,7 @@ sources = ["src/native/system/*.cpp"]
 sources = ["src/native/web/*.cpp"]
 
 [dependencies]
-omui.app = { git = "https://github.com/meng-engine/omui", rev = "dc012544d90cfa5e5c0f9bac4cb4700988dabff1" }  # what a plugin says of itself, its code run, its state kept
+omui.app = { git = "https://github.com/meng-engine/omui", rev = "f7dc38ff07165741783f1c3343ff3af6f0612670" }  # what a plugin says of itself, its code run, its state kept
 meng.agent = { git = "https://github.com/meng-engine/magent", rev = "5036c424dd30ae927a42c4a5bf92555ff18d51f3", features = ["host", "documents"] }
 "meng.agent.control" = { git = "https://github.com/meng-engine/magent", rev = "5036c424dd30ae927a42c4a5bf92555ff18d51f3" }
 openlifa.openas = "0.2.8"
