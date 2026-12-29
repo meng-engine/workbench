@@ -24,17 +24,17 @@ cxxflags = ["-ffp-contract=off", "-fno-fast-math"]
 
 [dependencies]
 workbench = { path = "../../." }
-meng.agent = { git = "https://github.com/meng-engine/magent", rev = "5036c424dd30ae927a42c4a5bf92555ff18d51f3" }
-omui.core = { git = "https://github.com/meng-engine/omui", rev = "f7dc38ff07165741783f1c3343ff3af6f0612670", default-features = false, features = ["view"] }
-omui.ui.base = { git = "https://github.com/meng-engine/omui", rev = "f7dc38ff07165741783f1c3343ff3af6f0612670" }
-omui.app.view = { git = "https://github.com/meng-engine/omui", rev = "f7dc38ff07165741783f1c3343ff3af6f0612670" }  # plugins' words, and their views at a program's places
-omui.lang.ts = { git = "https://github.com/meng-engine/omui", rev = "f7dc38ff07165741783f1c3343ff3af6f0612670" }  # a project's table, evaluated
-mlibs.ts = { git = "https://github.com/meng-engine/mlibs", rev = "310af8699dda4c65c93207699ee51333f5077f23" }  # … its declaration evaluated, in a window and in a page
-mrender = { git = "https://github.com/meng-engine/mrender", rev = "2e169bbeda4995b2b7680088f01aaaa7053c6617" }
-sunrisepeak.hanim = { git = "https://github.com/Sunrisepeak/hanim", rev = "7d895027d57565bc255b413ab77b14afbf451f89", default-features = false }
-mlibs.i18n = { git = "https://github.com/meng-engine/mlibs", rev = "310af8699dda4c65c93207699ee51333f5077f23" }
-mlibs.utils = { git = "https://github.com/meng-engine/mlibs", rev = "310af8699dda4c65c93207699ee51333f5077f23" }
-mlibs.geom = { git = "https://github.com/meng-engine/mlibs", rev = "310af8699dda4c65c93207699ee51333f5077f23" }
+meng.agent = { git = "https://github.com/meng-engine/magent", rev = "87a12b3c17f15df9a97c2ac98c1f2ca47df75575" }
+omui.core = { git = "https://github.com/meng-engine/omui", rev = "ded63ba874446567d6e637703b065f4349499eef", default-features = false, features = ["view"] }
+omui.ui.base = { git = "https://github.com/meng-engine/omui", rev = "ded63ba874446567d6e637703b065f4349499eef" }
+omui.app.view = { git = "https://github.com/meng-engine/omui", rev = "ded63ba874446567d6e637703b065f4349499eef" }  # plugins' words, and their views at a program's places
+omui.lang.ts = { git = "https://github.com/meng-engine/omui", rev = "ded63ba874446567d6e637703b065f4349499eef" }  # a project's table, evaluated
+mlibs.ts = { git = "https://github.com/meng-engine/mlibs", rev = "a41a60505eea6bf278fd30af7b561f7cfa485452" }  # … its declaration evaluated, in a window and in a page
+mrender = { git = "https://github.com/meng-engine/mrender", rev = "41e3aed923f55c2457119d08d7e07359292ada9f" }
+sunrisepeak.hanim = { git = "https://github.com/Sunrisepeak/hanim", rev = "f5664b6fcbcc6c886ad9abf70cf0ebd5cf8279bb", default-features = false }
+mlibs.i18n = { git = "https://github.com/meng-engine/mlibs", rev = "a41a60505eea6bf278fd30af7b561f7cfa485452" }
+mlibs.utils = { git = "https://github.com/meng-engine/mlibs", rev = "a41a60505eea6bf278fd30af7b561f7cfa485452" }
+mlibs.geom = { git = "https://github.com/meng-engine/mlibs", rev = "a41a60505eea6bf278fd30af7b561f7cfa485452" }
 mcpplibs.os   = "0.4.27"
 
 [test]
@@ -42,7 +42,7 @@ programs = "directory"
 
 [dev-dependencies]
 mcpplibs.mtest = "0.11.7"
-mlibs.text.harfbuzz = { git = "https://github.com/meng-engine/mlibs", rev = "310af8699dda4c65c93207699ee51333f5077f23" }  # the shaper its tests draw text with (mlibs.text's slot)
-mrender.text = { git = "https://github.com/meng-engine/mrender", rev = "2e169bbeda4995b2b7680088f01aaaa7053c6617" }
-omui.host.headless = { git = "https://github.com/meng-engine/omui", rev = "f7dc38ff07165741783f1c3343ff3af6f0612670" }
-mlibs.image = { git = "https://github.com/meng-engine/mlibs", rev = "310af8699dda4c65c93207699ee51333f5077f23" }  # acts_strips_test: its strips beside the kept picture's
+mlibs.text.harfbuzz = { git = "https://github.com/meng-engine/mlibs", rev = "a41a60505eea6bf278fd30af7b561f7cfa485452" }  # the shaper its tests draw text with (mlibs.text's slot)
+mrender.text = { git = "https://github.com/meng-engine/mrender", rev = "41e3aed923f55c2457119d08d7e07359292ada9f" }
+omui.host.headless = { git = "https://github.com/meng-engine/omui", rev = "ded63ba874446567d6e637703b065f4349499eef" }
+mlibs.image = { git = "https://github.com/meng-engine/mlibs", rev = "a41a60505eea6bf278fd30af7b561f7cfa485452" }  # acts_strips_test: its strips beside the kept picture's

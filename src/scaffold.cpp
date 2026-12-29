@@ -54,7 +54,7 @@ export default defineApp({
 });
 )ts";
 
-// Its editor, and what its views say in each language, a key below its name (`tr: "notes.title"`).
+// Its editor, and what its views say in each language, a key below its name (`tr("notes.title")`).
 constexpr std::string_view places_text = R"ts(
   places: { studio: { editors: [{ id: "{{id}}", opens: ["{{name}}"], view: "{{view}}" }] } },
   messages: {
@@ -81,83 +81,48 @@ export default defineApp({
 });
 )ts";
 
-constexpr std::string_view bar_view_text = R"ts(// The bar over the window: a view document (openmui's), forty points tall. It is given what there is to show (signals the
-// window provides) and has the window's own items to place (slots); the room at its ends is the window's buttons' and Mui's.
+constexpr std::string_view bar_view_text = R"ts(// The bar over the window, forty points tall. It is given what there is to show (signals the window
+// provides) and has the window's own items to place (slots); the room at its ends is the window's buttons' and Mui's.
 // A row that folds shows what has room for it, whole: the lowest `priority` leaves first, 0 never; `more` lists what left.
 // What it looks like while it is designed: fixtures/{{id}}.default.fixture.xdef.ts.
-import { defineView } from "openmui/define";
+import { box, fmt, given, icon, more, row, run, select, slot, text, toolButton, tr, view } from "openmui";
+import type { Operand } from "openmui";
+
+const room = given("room", {}), project = given("project", {}), now = given("now", {}), steps = given("steps", {}), keys = given("keys", {});
 
 const at = (name: string) => `{{id}}.${name}`; // each element by a name of its own
-const icon = (id: string, name: string, props = {}) => ({ type: "icon", id: at(id), props: { name, color: "text_muted", ...props } });
-const words = (id: string, text: unknown, props = {}) => ({ type: "text", id: at(id), props: { text, style: "caption", wrap: false, max_lines: 1, ...props } });
-const place = (slot: string, priority = 0) => ({ type: "row", id: at(slot), props: { align: "center", shrink: 0, overflow: "fold", priority }, children: [{ slot }] });
-const room = (end: "start" | "end") => ({ type: "box", id: at(`room_${end}`), props: { width: { expr: `room.${end}` }, shrink: 0 } });
-const more = (id: string) => ({ type: "more", id: at(id), props: { label: { tr: "{{name}}.more" } } });
-const side = { height: "100%", grow: 1, basis: 0, min_width: 0, align: "center", gap: 2, overflow: "fold" };
+const sign = (id: string, name: string, props = {}) => icon({ id: at(id), name, color: "text_muted", ...props });
+const words = (id: string, said: Operand<string>, props = {}) => text({ id: at(id), text: said, style: "caption", wrap: false, maxLines: 1, ...props });
+const place = (name: string, priority = 0) => row({ id: at(name), align: "center", shrink: 0, overflow: "fold", priority }, [slot(name)]);
+const margin = (end: "start" | "end") => box({ id: at(`room_${end}`), width: room.field(end), shrink: 0 });
+const left_out = (id: string) => more({ id: at(id), label: tr("{{name}}.more") });
+const side = { height: "100%", grow: 1, basis: 0, minWidth: 0, align: "center", gap: 2, overflow: "fold" } as const;
 
-export default defineView({
-  omui: "0.1",
-  view: {
-    name: "{{name}}",
-    signals: {
-      room: { type: "map", provided: true },
-      project: { type: "map", provided: true },
-      now: { type: "map", provided: true },
-      steps: { type: "map", provided: true },
-      keys: { type: "map", provided: true },
-    },
-    root: {
-      type: "row",
-      id: "{{id}}",
-      props: { height: 40, grow: 1, align: "center" },
-      children: [
-        // What this is: the project, and the person's last step.
-        {
-          type: "row",
-          id: at("start"),
-          props: side,
-          children: [
-            room("start"),
-            {
-              type: "tool_button",
-              id: at("project"),
-              props: { label: { expr: "project.kept == '' ? project.title : project.title + ' · ' + project.kept" }, shrink: 1, min_width: 48 },
-              on: { activated: [{ verb: "studio.save" }] },
-              children: [words("title", { expr: "project.title" }, { style: "label", min_width: 0 })],
-            },
-            {
-              type: "tool_button",
-              id: at("undo"),
-              props: { priority: 5, label: { expr: "steps.back == '' ? tr('{{name}}.undo_none') : tr('{{name}}.undo', {'what': steps.back})" }, disabled: { expr: "steps.back == ''" } },
-              on: { activated: [{ verb: "studio.undo" }] },
-              children: [icon("undo.icon", "undo", { color: { expr: "steps.back == '' ? 'text_disabled' : 'text_muted'" } })],
-            },
-            more("start.more"),
-          ],
-        },
-        // What goes on, and the way to everything.
-        {
-          type: "tool_button",
-          id: at("now"),
-          props: { width: "28%", min_width: 160, max_width: 420, shrink: 0, label: { tr: "{{name}}.find" } },
-          on: { activated: [{ verb: "studio.find" }] },
-          children: [
-            icon("find", "search", { size: 14 }),
-            words("doing", { expr: "now.who == '' ? tr('{{name}}.find') : now.words" }, { grow: 1, min_width: 0 }),
-            words("find.keys", { expr: "keys.find" }, { color: "text_disabled", priority: 1 }),
-          ],
-        },
-        // Who is here and what they may: the window's own items.
-        {
-          type: "row",
-          id: at("end"),
-          props: { ...side, justify: "end" },
-          children: [place("people"), place("waiting"), place("level", 21), place("review", 20), place("stop"), more("end.more"), room("end")],
-        },
-      ],
-    },
-  },
-});
+const nothing = steps.back.eq("");
+
+export default view("{{name}}", row({ id: "{{id}}", height: 40, grow: 1, align: "center" }, [
+  // What this is: the project, and the person's last step.
+  row({ id: at("start"), ...side }, [
+    margin("start"),
+    toolButton({
+      id: at("project"), label: select(project.kept.eq(""), project.title, fmt("{} · {}", project.title, project.kept)), shrink: 1, minWidth: 48,
+      onActivated: run("studio.save"),
+    }, [words("title", project.title, { style: "label", minWidth: 0 })]),
+    toolButton({
+      id: at("undo"), priority: 5, disabled: nothing, label: select(nothing, tr("{{name}}.undo_none"), tr("{{name}}.undo", { what: steps.back })),
+      onActivated: run("studio.undo"),
+    }, [sign("undo.icon", "undo", { color: select(nothing, "text_disabled", "text_muted") })]),
+    left_out("start.more"),
+  ]),
+  // What goes on, and the way to everything.
+  toolButton({ id: at("now"), width: "28%", minWidth: 160, maxWidth: 420, shrink: 0, label: tr("{{name}}.find"), onActivated: run("studio.find") }, [
+    sign("find", "search", { size: 14 }),
+    words("doing", select(now.who.eq(""), tr("{{name}}.find"), now.words), { grow: 1, minWidth: 0 }),
+    words("find.keys", keys.find, { color: "text_disabled", priority: 1 }),
+  ]),
+  // Who is here and what they may: the window's own items.
+  row({ id: at("end"), ...side, justify: "end" }, [place("people"), place("waiting"), place("level", 21), place("review", 20), place("stop"), left_out("end.more"), margin("end")]),
+]));
 )ts";
 
 constexpr std::string_view bar_fixture_text = R"ts(// The bar as it is looked at while it is designed: a project open, an agent at work, a step to take back. Another file
@@ -281,36 +246,21 @@ design({
 });
 )ts";
 
-constexpr std::string_view view_text = R"ts(// {{name}}'s editor: a view document (openmui's), every node with an explicit id — what a person sees and an agent
-// addresses by the same name.
-import { defineView } from "openmui/define";
+constexpr std::string_view view_text = R"ts(// {{name}}'s editor: every element with an explicit id — what a person sees and an agent addresses by
+// the same name.
+import { button, column, row, run, set, signal, text, tr, view } from "openmui";
 
-export default defineView({
-  omui: "0.1",
-  view: {
-    name: "{{title}}",
-    signals: { shown: { type: "int", value: 0 } },
-    root: {
-      type: "column",
-      id: "{{id}}",
-      props: { gap: 8, padding: 12 },
-      children: [
-        { type: "text", id: "{{id}}.title", props: { text: { tr: "{{name}}.title" }, style: "label" } },
-        { type: "text", id: "{{id}}.shown", props: { text: { tr: "{{name}}.shown", args: { count: "shown" } }, style: "caption" } },
-        {
-          type: "row",
-          id: "{{id}}.actions",
-          props: { gap: 8 },
-          children: [
-            { type: "button", id: "{{id}}.more", props: { text: { tr: "{{name}}.more" } }, on: { activated: [{ set: "shown", expr: "shown + 1" }] } },
-            // The plugin's own operation, sent as the person's request through the workbench's session.
-            { type: "button", id: "{{id}}.add", props: { text: { tr: "{{name}}.add" } }, on: { activated: [{ verb: "{{name}}.set", args: { key: "'from-view'", text: "'Added'" } }] } },
-          ],
-        },
-      ],
-    },
-  },
-});
+const shown = signal(0, "shown");
+
+export default view("{{title}}", column({ id: "{{id}}", gap: 8, padding: 12 }, [
+  text({ id: "{{id}}.title", text: tr("{{name}}.title"), style: "label" }),
+  text({ id: "{{id}}.shown", text: tr("{{name}}.shown", { count: shown }), style: "caption" }),
+  row({ id: "{{id}}.actions", gap: 8 }, [
+    button({ id: "{{id}}.more", text: tr("{{name}}.more"), onActivated: set(shown, shown.add(1)) }),
+    // The plugin's own operation, sent as the person's request through the workbench's session.
+    button({ id: "{{id}}.add", text: tr("{{name}}.add"), onActivated: run("{{name}}.set", { key: "from-view", text: "Added" }) }),
+  ]),
+]));
 )ts";
 
 constexpr std::string_view cases_text = R"ts(// {{name}}'s cases: requests as an agent sends them, and what each answer gives — `mstudio plugin check` runs them
@@ -351,7 +301,7 @@ std::expected<std::vector<TemplateFile>, std::string> plugin_template(const Plug
     std::ranges::replace(id, '.', '-');
     std::ranges::replace(space, '.', '_');
     std::ranges::replace(space, '-', '_');
-    const std::string view = std::format("ui/{}.view.xdef.ts", id), title = std::format("{} notes", ask.name);
+    const std::string view = std::format("ui/{}.ts", id), title = std::format("{} notes", ask.name);
     const std::vector<std::pair<std::string_view, std::string>> values{
         {"name", ask.name},
         {"namespace", space},

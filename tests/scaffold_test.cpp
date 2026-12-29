@@ -88,7 +88,7 @@ static UTest cases{"workbench.scaffold", [] {
             expect(undone.done) << undone.text;
             expect(saved(*subject) == before) << "the undo the plugin said, sent by the session: its state byte for byte";
             const auto files = workbench::plugin_template({.name = name, .role = role});
-            expect(files.has_value() && std::ranges::any_of(*files, [](const auto& file) { return file.path.string().ends_with(".view.xdef.ts"); }) ==
+            expect(files.has_value() && std::ranges::any_of(*files, [](const auto& file) { return file.path.generic_string().starts_with("ui/"); }) ==
                                             (role != workbench::Role::service));
             const auto read = workbench::load_cases(root / name / std::format("{}.cases.xdef.ts", name));
             expect(read.has_value() && read->cases.size() == 2) << (read ? "" : workbench::to_text(read.error()));

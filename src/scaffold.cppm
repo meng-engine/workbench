@@ -1,6 +1,6 @@
 // workbench:scaffold — a plugin's first files, as `mstudio plugin new` writes them (the design 2026-12-20 §16, the plan's
 // P1): its manifest (`<name>.app.xdef.ts`), its catalog (`<name>.ops.xdef.ts`), its code (`main.ts`: an operation
-// that writes and says how it is taken back, one that reads, its state kept), a view (`ui/<id>.view.xdef.ts`: an
+// that writes and says how it is taken back, one that reads, its state kept), a view (`ui/<id>.ts`: an
 // editor type's, every node with an explicit id) for a plugin with a face, a domain's design (its notes as nodes with
 // a written property), and its cases (`<name>.cases.xdef.ts`: requests and what each gives, which
 // `mstudio plugin check` runs beside the suite). A bar for the window (`Face::bar`) is a manifest and a view alone: what

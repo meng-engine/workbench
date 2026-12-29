@@ -6,9 +6,9 @@
 //              plugins they are of, their state kept (the state is the plugin's own subject's source,
 //              `<plugin>.state.json`, apart from these); texts that do not load, or would not be shown, are put back and
 //              refused, nothing changed
-//   structure  each file a node at its path (`ui/notes.view.xdef.ts` inside `ui`), its kind the file's
+//   structure  each file a node at its path (`ui/notes.ts` inside `ui`), its kind the file's
 //   properties a file's `text`, written by `plugin.edit` — the request an agent sends and an editor's field sends
-//   places     a request reaches the files it writes: `bar/ui/bar.view.xdef.ts`, or the folder that holds them all; what
+//   places     a request reaches the files it writes: `bar/ui/bar.ts`, or the folder that holds them all; what
 //              puts another state of everything in reaches everything (openas §5.6)
 //   history    the kernel's (meng.agent:history): commit, branch, switch, revert, diff, merge, tag
 //

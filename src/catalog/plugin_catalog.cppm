@@ -7,63 +7,63 @@ import meng.agent.control;
 
 // The catalog's prose, after its mark (mlibs.apart): what an agent asks for, not read as the program starts.
 namespace workbench::plugin_catalog::carried {
-inline constexpr char words_block[] = "\0" "omui.apart\0" "data\0" "2092\0" "" R"words(the file, inside the plugin's directory (ui/notes.view.xdef.ts)its whole new text; null takes the file out; {"base64": …} where its bytes are no text (a picture)one stretch of the file's text, there exactly once, put anew by `put` (in place of `text`; its line breaks are kept); several stretches: `files`what stands where `find` waswhat it is for, in words: kept with the change, and said to a person who is askedseveral files at once, path → text, or {"find": …, "put": …} or a list of those (null takes one out; {"base64": …} where the bytes are no text): what has to change together is one editits name, as plugin.sources gives itits name, as plugin.sources gives itwhose commits (the one designed on when absent)at most this many (50)what this state of the plugin isletters, digits, - _ . /a branch, a tag, a commita branch, a tag or a commitdrop changes not committedwith a branch: the commit to put it at (what the undo of a merge asks)changes not committed to have there besides, path → text (what an undo puts back)path → the hash its text has now, as an answer gave it; refused as a conflict where one is another by nowa commit: an id, a tag, a branch, or name~na commit (HEAD when absent)a commit (the files now when absent)a branch (or a commit)the commit the texts were made from (the head when the participant left)each source's path to its text: the state made offline, wholethe branch's last word (`edits` when absent)letters, digits, - _ . /a commitplugin.sources lists the files; `props` of a view's file gives its text and the request that writes it; plugin.edit with the new text reloads the plugin (its state kept) and the window shows the view at its next frame; plugin.history.commit keeps it; `undo` puts the bytes back.All its files in one edit: `files` with its manifest `<name>/<name>.app.xdef.ts`, which says where its views stand, and each view it names; a file alone is refused, for the plugin would not be whole. `props` of another plugin's manifest shows the names of the places here. `plugin.disable` takes it out of sight, `undo` takes it away.)words";
+inline constexpr char words_block[] = "\0" "omui.apart\0" "data\0" "2082\0" "" R"words(the file, inside the plugin's directory (ui/notes.ts)its whole new text; null takes the file out; {"base64": …} where its bytes are no text (a picture)one stretch of the file's text, there exactly once, put anew by `put` (in place of `text`; its line breaks are kept); several stretches: `files`what stands where `find` waswhat it is for, in words: kept with the change, and said to a person who is askedseveral files at once, path → text, or {"find": …, "put": …} or a list of those (null takes one out; {"base64": …} where the bytes are no text): what has to change together is one editits name, as plugin.sources gives itits name, as plugin.sources gives itwhose commits (the one designed on when absent)at most this many (50)what this state of the plugin isletters, digits, - _ . /a branch, a tag, a commita branch, a tag or a commitdrop changes not committedwith a branch: the commit to put it at (what the undo of a merge asks)changes not committed to have there besides, path → text (what an undo puts back)path → the hash its text has now, as an answer gave it; refused as a conflict where one is another by nowa commit: an id, a tag, a branch, or name~na commit (HEAD when absent)a commit (the files now when absent)a branch (or a commit)the commit the texts were made from (the head when the participant left)each source's path to its text: the state made offline, wholethe branch's last word (`edits` when absent)letters, digits, - _ . /a commitplugin.sources lists the files; `props` of a view's file gives its text and the request that writes it; plugin.edit with the new text reloads the plugin (its state kept) and the window shows the view at its next frame; plugin.history.commit keeps it; `undo` puts the bytes back.All its files in one edit: `files` with its manifest `<name>/<name>.app.xdef.ts`, which says where its views stand, and each view it names; a file alone is refused, for the plugin would not be whole. `props` of another plugin's manifest shows the names of the places here. `plugin.disable` takes it out of sight, `undo` takes it away.)words";
 inline constexpr const char* words = words_block + 22;
 }  // namespace workbench::plugin_catalog::carried
 
 export namespace workbench::plugin_catalog {
 
 inline constexpr std::array<meng::agent::control::Parameter, 6> parameters_plugin_edit{{
-    {"path", "string", std::string_view{carried::words + 0, 63}, true},
-    {"text", "string", std::string_view{carried::words + 63, 100}, true},
-    {"find", "string", std::string_view{carried::words + 163, 144}, true},
-    {"put", "string", std::string_view{carried::words + 307, 28}, true},
-    {"why", "string", std::string_view{carried::words + 335, 81}, true},
-    {"files", "json", std::string_view{carried::words + 416, 192}, true},
+    {"path", "string", std::string_view{carried::words + 0, 53}, true},
+    {"text", "string", std::string_view{carried::words + 53, 100}, true},
+    {"find", "string", std::string_view{carried::words + 153, 144}, true},
+    {"put", "string", std::string_view{carried::words + 297, 28}, true},
+    {"why", "string", std::string_view{carried::words + 325, 81}, true},
+    {"files", "json", std::string_view{carried::words + 406, 192}, true},
 }};
 inline constexpr std::array<meng::agent::control::Parameter, 1> parameters_plugin_enable{{
-    {"name", "string", std::string_view{carried::words + 608, 36}, false},
+    {"name", "string", std::string_view{carried::words + 598, 36}, false},
 }};
 inline constexpr std::array<meng::agent::control::Parameter, 1> parameters_plugin_disable{{
-    {"name", "string", std::string_view{carried::words + 644, 36}, false},
+    {"name", "string", std::string_view{carried::words + 634, 36}, false},
 }};
 inline constexpr std::array<meng::agent::control::Parameter, 2> parameters_plugin_history{{
-    {"branch", "string", std::string_view{carried::words + 680, 47}, true},
-    {"limit", "integer", std::string_view{carried::words + 727, 22}, true},
+    {"branch", "string", std::string_view{carried::words + 670, 47}, true},
+    {"limit", "integer", std::string_view{carried::words + 717, 22}, true},
 }};
 inline constexpr std::array<meng::agent::control::Parameter, 1> parameters_plugin_history_commit{{
-    {"message", "string", std::string_view{carried::words + 749, 32}, false},
+    {"message", "string", std::string_view{carried::words + 739, 32}, false},
 }};
 inline constexpr std::array<meng::agent::control::Parameter, 2> parameters_plugin_history_branch{{
-    {"name", "string", std::string_view{carried::words + 781, 24}, false},
-    {"at", "string", std::string_view{carried::words + 805, 25}, true},
+    {"name", "string", std::string_view{carried::words + 771, 24}, false},
+    {"at", "string", std::string_view{carried::words + 795, 25}, true},
 }};
 inline constexpr std::array<meng::agent::control::Parameter, 5> parameters_plugin_history_switch{{
-    {"to", "string", std::string_view{carried::words + 830, 27}, false},
-    {"force", "bool", std::string_view{carried::words + 857, 26}, true},
-    {"at", "string", std::string_view{carried::words + 883, 70}, true},
-    {"texts", "json", std::string_view{carried::words + 953, 83}, true},
-    {"expects", "json", std::string_view{carried::words + 1036, 107}, true},
+    {"to", "string", std::string_view{carried::words + 820, 27}, false},
+    {"force", "bool", std::string_view{carried::words + 847, 26}, true},
+    {"at", "string", std::string_view{carried::words + 873, 70}, true},
+    {"texts", "json", std::string_view{carried::words + 943, 83}, true},
+    {"expects", "json", std::string_view{carried::words + 1026, 107}, true},
 }};
 inline constexpr std::array<meng::agent::control::Parameter, 1> parameters_plugin_history_revert{{
-    {"to", "string", std::string_view{carried::words + 1143, 43}, false},
+    {"to", "string", std::string_view{carried::words + 1133, 43}, false},
 }};
 inline constexpr std::array<meng::agent::control::Parameter, 2> parameters_plugin_history_diff{{
-    {"from", "string", std::string_view{carried::words + 1186, 27}, true},
-    {"to", "string", std::string_view{carried::words + 1213, 36}, true},
+    {"from", "string", std::string_view{carried::words + 1176, 27}, true},
+    {"to", "string", std::string_view{carried::words + 1203, 36}, true},
 }};
 inline constexpr std::array<meng::agent::control::Parameter, 1> parameters_plugin_history_merge{{
-    {"from", "string", std::string_view{carried::words + 1249, 22}, false},
+    {"from", "string", std::string_view{carried::words + 1239, 22}, false},
 }};
 inline constexpr std::array<meng::agent::control::Parameter, 4> parameters_plugin_history_offer{{
-    {"base", "string", std::string_view{carried::words + 1271, 72}, false},
-    {"texts", "json", std::string_view{carried::words + 1343, 61}, false},
-    {"name", "string", std::string_view{carried::words + 1404, 44}, true},
+    {"base", "string", std::string_view{carried::words + 1261, 72}, false},
+    {"texts", "json", std::string_view{carried::words + 1333, 61}, false},
+    {"name", "string", std::string_view{carried::words + 1394, 44}, true},
     {"message", "string", "", true},
 }};
 inline constexpr std::array<meng::agent::control::Parameter, 2> parameters_plugin_history_tag{{
-    {"name", "string", std::string_view{carried::words + 1448, 24}, false},
-    {"at", "string", std::string_view{carried::words + 1472, 8}, true},
+    {"name", "string", std::string_view{carried::words + 1438, 24}, false},
+    {"at", "string", std::string_view{carried::words + 1462, 8}, true},
 }};
 inline constexpr std::array<std::string_view, 1> examples_plugin_sources{{
     "{\"op\":\"plugin.sources\"}",
@@ -108,7 +108,7 @@ inline constexpr std::array<meng::agent::control::Way, 1> next_plugin_history_of
     {"take the offline edits in", "{\"op\":\"plugin.history.merge\",\"from\":\"offline/agent-ada/edits\"}"},
 }};
 
-// Plugins designed while they run, one or all an interface is made of: their files are the sources — `plugin.sources` lists them, `props` of one gives its text and the request that writes it — and an edit (`plugin.edit`) is put in by reloading the plugin with its state kept, or refused with nothing changed when it does not load. Its history is the design's: `plugin.history.commit` keeps the files as they are, `branch`, `switch`, `revert`, `diff`, `merge` and `tag` as for any design. An agent's edit makes it the plugin's author: its operations do no more than that agent may. Of several plugins each file's path begins with its plugin's folder (`bar/ui/bar.view.xdef.ts`), and a new plugin comes whole in one edit, its manifest and every file it names.
+// Plugins designed while they run, one or all an interface is made of: their files are the sources — `plugin.sources` lists them, `props` of one gives its text and the request that writes it — and an edit (`plugin.edit`) is put in by reloading the plugin with its state kept, or refused with nothing changed when it does not load. Its history is the design's: `plugin.history.commit` keeps the files as they are, `branch`, `switch`, `revert`, `diff`, `merge` and `tag` as for any design. An agent's edit makes it the plugin's author: its operations do no more than that agent may. Of several plugins each file's path begins with its plugin's folder (`bar/ui/bar.ts`), and a new plugin comes whole in one edit, its manifest and every file it names.
 inline constexpr std::array<meng::agent::control::CatalogEntry, 13> catalog{{
     {{"plugin.sources", openas::Effect::read, false}, "The plugins and their files: of each what it is, whether it runs and why not, its author as it is now (who last edited it here, else its manifest's), the effects it declares, and every file with its kind (manifest, catalog, code, view, cases, file) and size", {}, "json", meng::agent::control::Cost::instant, "", false, false, false, examples_plugin_sources},
     {{"plugin.edit", openas::Effect::reversible, false}, "Writes one of the plugin's files (or several at once) and reloads the plugin, its state kept — or, when it does not load, puts the file back and says why, nothing changed. The editor becomes its author", parameters_plugin_edit, "json", meng::agent::control::Cost::bounded, "the answer's `undo`: plugin.edit with the text it had", false, false, false, examples_plugin_edit},
@@ -131,30 +131,30 @@ inline constexpr std::array<std::string_view, 2> steps_change_a_view{{
 }};
 inline constexpr std::array<std::string_view, 2> steps_add_a_plugin{{
     "{\"op\":\"plugin.sources\"}",
-    "{\"op\":\"plugin.edit\",\"why\":\"a note\",\"files\":{\"note/note.app.xdef.ts\":\"import { defineApp } from \\\"omui/define\\\";\\nexport default defineApp({ name: \\\"note\\\", summary: \\\"A note\\\", version: \\\"0.1.0\\\", places: { cards: [{ id: \\\"note\\\", view: \\\"ui/note.view.xdef.ts\\\" }] }, effects: [\\\"read\\\"] });\\n\",\"note/ui/note.view.xdef.ts\":\"import { defineView } from \\\"openmui/define\\\";\\nexport default defineView({ omui: \\\"0.1\\\", view: { name: \\\"note\\\", root: { type: \\\"text\\\", id: \\\"note.text\\\", props: { text: \\\"Buy bread\\\" } } } });\\n\"}}",
+    "{\"op\":\"plugin.edit\",\"why\":\"a note\",\"files\":{\"note/note.app.xdef.ts\":\"import { defineApp } from \\\"omui/define\\\";\\nexport default defineApp({ name: \\\"note\\\", summary: \\\"A note\\\", version: \\\"0.1.0\\\", places: { cards: [{ id: \\\"note\\\", view: \\\"ui/note.ts\\\" }] }, effects: [\\\"read\\\"] });\\n\",\"note/ui/note.ts\":\"import { text, view } from \\\"openmui\\\";\\nexport default view(\\\"note\\\", text({ id: \\\"note.text\\\", text: \\\"Buy bread\\\" }));\\n\"}}",
 }};
 inline constexpr std::array<meng::agent::control::Task, 2> guide_tasks{{
-    {"change-a-view", "Change a plugin's view, see it, keep it or take it back", steps_change_a_view, std::string_view{carried::words + 1480, 278}},
-    {"add-a-plugin", "Add a plugin of its own beside those there are", steps_add_a_plugin, std::string_view{carried::words + 1758, 334}},
+    {"change-a-view", "Change a plugin's view, see it, keep it or take it back", steps_change_a_view, std::string_view{carried::words + 1470, 278}},
+    {"add-a-plugin", "Add a plugin of its own beside those there are", steps_add_a_plugin, std::string_view{carried::words + 1748, 334}},
 }};
-inline constexpr meng::agent::control::Guide guide{"Plugins designed while they run, one or all an interface is made of: their files are the sources — `plugin.sources` lists them, `props` of one gives its text and the request that writes it — and an edit (`plugin.edit`) is put in by reloading the plugin with its state kept, or refused with nothing changed when it does not load. Its history is the design's: `plugin.history.commit` keeps the files as they are, `branch`, `switch`, `revert`, `diff`, `merge` and `tag` as for any design. An agent's edit makes it the plugin's author: its operations do no more than that agent may. Of several plugins each file's path begins with its plugin's folder (`bar/ui/bar.view.xdef.ts`), and a new plugin comes whole in one edit, its manifest and every file it names.", guide_tasks};
+inline constexpr meng::agent::control::Guide guide{"Plugins designed while they run, one or all an interface is made of: their files are the sources — `plugin.sources` lists them, `props` of one gives its text and the request that writes it — and an edit (`plugin.edit`) is put in by reloading the plugin with its state kept, or refused with nothing changed when it does not load. Its history is the design's: `plugin.history.commit` keeps the files as they are, `branch`, `switch`, `revert`, `diff`, `merge` and `tag` as for any design. An agent's edit makes it the plugin's author: its operations do no more than that agent may. Of several plugins each file's path begins with its plugin's folder (`bar/ui/bar.ts`), and a new plugin comes whole in one edit, its manifest and every file it names.", guide_tasks};
 }  // namespace workbench::plugin_catalog
 
 // The listing (plugin.ops.json), as written beside this file, after its mark (mlibs.apart: data a page
 // carries apart until it is first read — a reader asks for it through mlibs::apart::present).
 namespace workbench::plugin_catalog::carried {
-inline constexpr char listing[] = "\0" "omui.apart\0" "data\0" "12093\0" "" R"listing({
+inline constexpr char listing[] = "\0" "omui.apart\0" "data\0" "11978\0" "" R"listing({
   "kind": "omui.ops",
   "version": 2,
   "product": "plugin",
-  "doc": "Plugins designed while they run, one or all an interface is made of: their files are the sources — `plugin.sources` lists them, `props` of one gives its text and the request that writes it — and an edit (`plugin.edit`) is put in by reloading the plugin with its state kept, or refused with nothing changed when it does not load. Its history is the design's: `plugin.history.commit` keeps the files as they are, `branch`, `switch`, `revert`, `diff`, `merge` and `tag` as for any design. An agent's edit makes it the plugin's author: its operations do no more than that agent may. Of several plugins each file's path begins with its plugin's folder (`bar/ui/bar.view.xdef.ts`), and a new plugin comes whole in one edit, its manifest and every file it names.",
+  "doc": "Plugins designed while they run, one or all an interface is made of: their files are the sources — `plugin.sources` lists them, `props` of one gives its text and the request that writes it — and an edit (`plugin.edit`) is put in by reloading the plugin with its state kept, or refused with nothing changed when it does not load. Its history is the design's: `plugin.history.commit` keeps the files as they are, `branch`, `switch`, `revert`, `diff`, `merge` and `tag` as for any design. An agent's edit makes it the plugin's author: its operations do no more than that agent may. Of several plugins each file's path begins with its plugin's folder (`bar/ui/bar.ts`), and a new plugin comes whole in one edit, its manifest and every file it names.",
   "tools": [
     {"name": "plugin.sources", "description": "The plugins and their files: of each what it is, whether it runs and why not, its author as it is now (who last edited it here, else its manifest's), the effects it declares, and every file with its kind (manifest, catalog, code, view, cases, file) and size", "effect": "read", "person": false, "delegated": false, "cost": "instant", "undo": "", "undoable": false, "cancellable": false, "result": "json",
      "examples": [{"op":"plugin.sources"}],
      "inputSchema": {"type": "object", "properties": {}, "required": []}},
     {"name": "plugin.edit", "description": "Writes one of the plugin's files (or several at once) and reloads the plugin, its state kept — or, when it does not load, puts the file back and says why, nothing changed. The editor becomes its author", "effect": "reversible", "person": false, "delegated": false, "cost": "bounded", "undo": "the answer's `undo`: plugin.edit with the text it had", "undoable": false, "cancellable": false, "result": "json",
      "examples": [{"op":"plugin.edit","path":"notes.cases.xdef.ts","text":"// …"}],
-     "inputSchema": {"type": "object", "properties": {"path": {"type": "string", "description": "the file, inside the plugin's directory (ui/notes.view.xdef.ts)"}, "text": {"type": "string", "description": "its whole new text; null takes the file out; {\"base64\": …} where its bytes are no text (a picture)"}, "find": {"type": "string", "description": "one stretch of the file's text, there exactly once, put anew by `put` (in place of `text`; its line breaks are kept); several stretches: `files`"}, "put": {"type": "string", "description": "what stands where `find` was"}, "why": {"type": "string", "description": "what it is for, in words: kept with the change, and said to a person who is asked"}, "files": {"description": "several files at once, path → text, or {\"find\": …, \"put\": …} or a list of those (null takes one out; {\"base64\": …} where the bytes are no text): what has to change together is one edit"}}, "required": []}},
+     "inputSchema": {"type": "object", "properties": {"path": {"type": "string", "description": "the file, inside the plugin's directory (ui/notes.ts)"}, "text": {"type": "string", "description": "its whole new text; null takes the file out; {\"base64\": …} where its bytes are no text (a picture)"}, "find": {"type": "string", "description": "one stretch of the file's text, there exactly once, put anew by `put` (in place of `text`; its line breaks are kept); several stretches: `files`"}, "put": {"type": "string", "description": "what stands where `find` was"}, "why": {"type": "string", "description": "what it is for, in words: kept with the change, and said to a person who is asked"}, "files": {"description": "several files at once, path → text, or {\"find\": …, \"put\": …} or a list of those (null takes one out; {\"base64\": …} where the bytes are no text): what has to change together is one edit"}}, "required": []}},
     {"name": "plugin.enable", "description": "Has a plugin run that does not, and what it shows stand in its place", "effect": "reversible", "person": false, "delegated": false, "cost": "bounded", "undo": "plugin.disable", "undoable": false, "cancellable": false, "result": "json",
      "examples": [{"op":"plugin.enable","name":"notes"}],
      "inputSchema": {"type": "object", "properties": {"name": {"type": "string", "description": "its name, as plugin.sources gives it"}}, "required": ["name"]}},
@@ -198,7 +198,7 @@ inline constexpr char listing[] = "\0" "omui.apart\0" "data\0" "12093\0" "" R"li
     ]},
     {"name": "add-a-plugin", "summary": "Add a plugin of its own beside those there are", "doc": "All its files in one edit: `files` with its manifest `<name>/<name>.app.xdef.ts`, which says where its views stand, and each view it names; a file alone is refused, for the plugin would not be whole. `props` of another plugin's manifest shows the names of the places here. `plugin.disable` takes it out of sight, `undo` takes it away.", "steps": [
       {"op":"plugin.sources"},
-      {"op":"plugin.edit","why":"a note","files":{"note/note.app.xdef.ts":"import { defineApp } from \"omui/define\";\nexport default defineApp({ name: \"note\", summary: \"A note\", version: \"0.1.0\", places: { cards: [{ id: \"note\", view: \"ui/note.view.xdef.ts\" }] }, effects: [\"read\"] });\n","note/ui/note.view.xdef.ts":"import { defineView } from \"openmui/define\";\nexport default defineView({ omui: \"0.1\", view: { name: \"note\", root: { type: \"text\", id: \"note.text\", props: { text: \"Buy bread\" } } } });\n"}}
+      {"op":"plugin.edit","why":"a note","files":{"note/note.app.xdef.ts":"import { defineApp } from \"omui/define\";\nexport default defineApp({ name: \"note\", summary: \"A note\", version: \"0.1.0\", places: { cards: [{ id: \"note\", view: \"ui/note.ts\" }] }, effects: [\"read\"] });\n","note/ui/note.ts":"import { text, view } from \"openmui\";\nexport default view(\"note\", text({ id: \"note.text\", text: \"Buy bread\" }));\n"}}
     ]}
   ]
 }
@@ -206,5 +206,5 @@ inline constexpr char listing[] = "\0" "omui.apart\0" "data\0" "12093\0" "" R"li
 }  // namespace workbench::plugin_catalog::carried
 
 export namespace workbench::plugin_catalog {
-inline constexpr std::string_view listing{carried::listing + 23, 12093};
+inline constexpr std::string_view listing{carried::listing + 23, 11978};
 }  // namespace workbench::plugin_catalog

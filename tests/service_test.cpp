@@ -171,7 +171,7 @@ UTest cases{"workbench.service", programs, [] {
             agent::Subject* reached = served.desk.host->subjects("poster").front();
             expect(fatal(served.desk.until([&] { return reached->design() != nullptr; })));
             const auto there = agent::read_state(poster), here = agent::read_state(*reached->design());
-            expect(fatal(here.has_value())) << here.error();
+            expect(fatal(here.has_value())) << (here ? "" : here.error());
             expect(here->nodes.size() == there->nodes.size() && agent::diff(*there, *here).empty());
             const auto probe = meng::agent::cts::Poster::probe();
             const auto mine = poster.preview({.at = probe.picture, .time = probe.time}), theirs = reached->design()->preview({.at = probe.picture, .time = probe.time});

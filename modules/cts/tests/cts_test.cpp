@@ -84,17 +84,17 @@ static UTest cases{"workbench.cts", [] {
         const auto directory = made(root() / "faults", "ribbon", workbench::Role::view, {}, workbench::Face::bar);
         const auto good = tested(directory);
         expect(good.ok() && status(good, "plugin.given") == "passed" && status(good, "plugin.words") == "passed" && status(good, "plugin.activate") == "passed") << good.text();
-        const auto view = directory / "ui" / "ribbon.view.xdef.ts";
-        rewrite(view, "keys: { type: \"map\", provided: true },", "keys: { type: \"map\", provided: true }, weather: { type: \"map\", provided: true },");
+        const auto view = directory / "ui" / "ribbon.ts";
+        rewrite(view, "keys = given(\"keys\", {});", "keys = given(\"keys\", {}), weather = given(\"weather\", {});");
         const auto asks = tested(directory);
         expect(status(asks, "plugin.given") == "failed" && asks.text().contains("weather")) << asks.text();
-        rewrite(view, "weather: {", "wea ther: {");
+        rewrite(view, "weather = given(", "wea ther = given(");
         expect(status(tested(directory), "plugin.given") == "failed");
     };
 
     "a view without an id fails `plugin.views.ids`, saying where"_test = [] {
         const auto directory = made(root() / "faults", "anonymous", workbench::Role::view);
-        rewrite(directory / "ui" / "anonymous.view.xdef.ts", R"(id: "anonymous.more", )", "");
+        rewrite(directory / "ui" / "anonymous.ts", R"(id: "anonymous.more", )", "");
         const auto tally = tested(directory);
         expect(status(tally, "plugin.views.ids") == "failed") << tally.text();
         expect(tally.text().contains("explicit id") || tally.text().contains("no id")) << tally.text();
@@ -102,9 +102,9 @@ static UTest cases{"workbench.cts", [] {
 
     "a view with a text in one language, a message it has not, and a language short of one fail `plugin.words`, each said"_test = [] {
         const auto directory = made(root() / "faults", "tongue", workbench::Role::view);
-        const auto view = directory / "ui" / "tongue.view.xdef.ts";
-        rewrite(view, R"({ tr: "tongue.more" })", R"("Show more")");
-        rewrite(view, R"({ tr: "tongue.add" })", R"({ tr: "tongue.append" })");
+        const auto view = directory / "ui" / "tongue.ts";
+        rewrite(view, R"js(tr("tongue.more"))js", R"("Show more")");
+        rewrite(view, R"js(tr("tongue.add"))js", R"js(tr("tongue.append"))js");
         rewrite(directory / "tongue.app.xdef.ts", R"(more: "再显示一条", )", "");
         const auto tally = tested(directory);
         expect(status(tally, "plugin.words") == "failed") << tally.text();
