@@ -34,9 +34,9 @@ sources = ["src/native/system/*.cpp"]
 sources = ["src/native/web/*.cpp"]
 
 [dependencies]
-omui.app = { git = "https://github.com/meng-engine/omui", rev = "ded63ba874446567d6e637703b065f4349499eef" }  # what a plugin says of itself, its code run, its state kept
-meng.agent = { git = "https://github.com/meng-engine/magent", rev = "87a12b3c17f15df9a97c2ac98c1f2ca47df75575", features = ["host", "documents"] }
-"meng.agent.control" = { git = "https://github.com/meng-engine/magent", rev = "87a12b3c17f15df9a97c2ac98c1f2ca47df75575" }
+omui.app = { git = "https://github.com/meng-engine/omui", rev = "4b935c19211f9347a245ebd20bea624a0b555739" }  # what a plugin says of itself, its code run, its state kept
+meng.agent = { git = "https://github.com/meng-engine/magent", rev = "3a944faf93075af1a4e3ce854159c7570a8d6a8b", features = ["host", "documents"] }
+"meng.agent.control" = { git = "https://github.com/meng-engine/magent", rev = "3a944faf93075af1a4e3ce854159c7570a8d6a8b" }
 openlifa.openas = "0.2.8"
 mlibs.json = { git = "https://github.com/meng-engine/mlibs", rev = "a41a60505eea6bf278fd30af7b561f7cfa485452", features = ["reader"] }
 mlibs.ts = { git = "https://github.com/meng-engine/mlibs", rev = "a41a60505eea6bf278fd30af7b561f7cfa485452" }    # declarations evaluated to their snapshots
@@ -50,7 +50,7 @@ mcpplibs.os    = "0.4.27"
 [dev-dependencies]
 mcpplibs.mtest = "0.11.7"
 # host_test: a built-in plugin serving the suite's sample design (meng.agent.cts's Poster).
-meng.agent.cts = { git = "https://github.com/meng-engine/magent", rev = "87a12b3c17f15df9a97c2ac98c1f2ca47df75575" }
+meng.agent.cts = { git = "https://github.com/meng-engine/magent", rev = "3a944faf93075af1a4e3ce854159c7570a8d6a8b" }
 
 [workspace]
 members = [
