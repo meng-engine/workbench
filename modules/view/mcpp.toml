@@ -1,0 +1,48 @@
+# workbench.view — the workbench drawn with omui (D-522): participants' acts shown as they are done, and the tables of their
+# motions. A package of its own: a program that draws nothing holds plugins without a toolkit.
+[package]
+namespace   = "workbench"
+name        = "view"
+version     = "0.1.0"
+description = "What people and agents do in an interface, seen as they do it: the pointers' ways, each thing's answer, motions as data"
+license     = "Apache-2.0"
+repo        = "https://github.com/meng-engine/workbench"
+
+[package.metadata.openmui]
+maturity = "preview"  # release plan §2.1: stable, preview or experimental (lint maturity)
+separate = "dependency: omui, which the core of a workbench does without"
+kind = "component"
+reexports = ["omui.app.view", "omui.ui.base"]  # what its interface re-exports (lint module-closure; workbench is its family)
+agent = { library = "it shows what agents do and answers nothing: the presence layer it draws in is omui's subject" }
+
+[targets.workbench-view]
+kind = "lib"
+
+[build]
+sources  = ["src/*.cppm", "src/*.cpp"]
+cxxflags = ["-ffp-contract=off", "-fno-fast-math"]
+
+[dependencies]
+workbench = { path = "../../." }
+meng.agent = { git = "https://github.com/meng-engine/magent", rev = "5036c424dd30ae927a42c4a5bf92555ff18d51f3" }
+omui.core = { git = "https://github.com/meng-engine/omui", rev = "f7dc38ff07165741783f1c3343ff3af6f0612670", default-features = false, features = ["view"] }
+omui.ui.base = { git = "https://github.com/meng-engine/omui", rev = "f7dc38ff07165741783f1c3343ff3af6f0612670" }
+omui.app.view = { git = "https://github.com/meng-engine/omui", rev = "f7dc38ff07165741783f1c3343ff3af6f0612670" }  # plugins' words, and their views at a program's places
+omui.lang.ts = { git = "https://github.com/meng-engine/omui", rev = "f7dc38ff07165741783f1c3343ff3af6f0612670" }  # a project's table, evaluated
+mlibs.ts = { git = "https://github.com/meng-engine/mlibs", rev = "310af8699dda4c65c93207699ee51333f5077f23" }  # … its declaration evaluated, in a window and in a page
+mrender = { git = "https://github.com/meng-engine/mrender", rev = "2e169bbeda4995b2b7680088f01aaaa7053c6617" }
+sunrisepeak.hanim = { git = "https://github.com/Sunrisepeak/hanim", rev = "7d895027d57565bc255b413ab77b14afbf451f89", default-features = false }
+mlibs.i18n = { git = "https://github.com/meng-engine/mlibs", rev = "310af8699dda4c65c93207699ee51333f5077f23" }
+mlibs.utils = { git = "https://github.com/meng-engine/mlibs", rev = "310af8699dda4c65c93207699ee51333f5077f23" }
+mlibs.geom = { git = "https://github.com/meng-engine/mlibs", rev = "310af8699dda4c65c93207699ee51333f5077f23" }
+mcpplibs.os   = "0.4.27"
+
+[test]
+programs = "directory"
+
+[dev-dependencies]
+mcpplibs.mtest = "0.11.7"
+mlibs.text.harfbuzz = { git = "https://github.com/meng-engine/mlibs", rev = "310af8699dda4c65c93207699ee51333f5077f23" }  # the shaper its tests draw text with (mlibs.text's slot)
+mrender.text = { git = "https://github.com/meng-engine/mrender", rev = "2e169bbeda4995b2b7680088f01aaaa7053c6617" }
+omui.host.headless = { git = "https://github.com/meng-engine/omui", rev = "f7dc38ff07165741783f1c3343ff3af6f0612670" }
+mlibs.image = { git = "https://github.com/meng-engine/mlibs", rev = "310af8699dda4c65c93207699ee51333f5077f23" }  # acts_strips_test: its strips beside the kept picture's
