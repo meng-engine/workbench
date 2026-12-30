@@ -18,8 +18,8 @@ std::string kind_of(std::string_view path) {
     if (path.ends_with(".app.xdef.ts") || path.ends_with(".app.xdef.json")) return "manifest";
     if (path.ends_with(".ops.xdef.ts") || path.ends_with(".ops.xdef.json")) return "catalog";
     if (path.ends_with(".cases.xdef.ts") || path.ends_with(".cases.xdef.json")) return "cases";
-    if (path.ends_with(".view.xdef.ts") || path.ends_with(".view.xdef.json")) return "view";
-    if (path.ends_with(".ts") || path.ends_with(".js")) return "code";
+    if (path.ends_with(".view.xdef.json")) return "view";
+    if (path.ends_with(".ts") || path.ends_with(".js")) return path.starts_with("ui/") || path.contains("/ui/") ? "view" : "code";
     return "file";
 }
 
@@ -197,7 +197,7 @@ struct PluginFiles::Impl final : meng::agent::Sources {
         return out;
     }
     [[nodiscard]] bool ours(std::string_view path, std::string_view text) const {
-        return std::ranges::none_of(options.held, [&](const std::string& ending) { return path.ends_with(ending); }) && (options.bytes || meng::agent::is_text(text));
+        return !(options.held && options.held(path)) && (options.bytes || meng::agent::is_text(text));
     }
     // The texts of the plugin at `within` that are here, by their paths inside it.
     [[nodiscard]] plugin_files::Texts of(const PluginEntry& plugin) const {
@@ -234,7 +234,7 @@ struct PluginFiles::Impl final : meng::agent::Sources {
         for (const auto& [path, text] : texts) {
             const auto plugin = std::ranges::find_if(plugins, [&](const auto& one) { return path.starts_with(one.first) && path.size() > one.first.size() && path[one.first.size()] == '/'; });
             const std::string within = plugin != plugins.end() ? plugin->first : plugin_files::inside(path) ? brought(texts, path) : std::string();
-            if (within.empty() || !plugin_files::inside(path) || !ours(path, text))
+            if (within.empty() || !plugin_files::inside(path) || !ours(std::string_view(path).substr(within.size() + 1), text))
                 return std::unexpected(std::format("`{}` is no text of a plugin here: a new one comes whole in one edit (`files`): its manifest `<name>/<name>.app.xdef.ts` and every file it names", path));
             wanted[within].emplace(path.substr(within.size() + 1), text);
         }

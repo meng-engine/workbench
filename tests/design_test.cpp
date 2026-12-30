@@ -111,7 +111,7 @@ static UTest cases{"workbench.design", [] {
         expect(!wrong.done && !set.host->find("lost") && read(set.own / "lost" / "lost.app.xdef.json").empty()) << "nothing of it is left: " << wrong.text;
         expect(back(ada, made).done && !set.host->find("notes") && !fs::exists(set.own / "notes"));
         // One file of it alone is refused, and what is asked next is how it is done, whose steps run as they are written.
-        const auto alone = agent::answer_to(ada, R"({"op":"plugin.edit","path":"note/ui/note.view.xdef.ts","text":"export default {};"})");
+        const auto alone = agent::answer_to(ada, R"({"op":"plugin.edit","path":"note/ui/note.ts","text":"export default {};"})");
         expect(alone.records.front().contains(R"("task":"add-a-plugin")") && !fs::exists(set.own / "note")) << alone.records.front();
         const auto tasks = set.design->guide().tasks;
         const auto adds = std::ranges::find(tasks, "add-a-plugin", &agent::control::Task::name);

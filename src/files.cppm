@@ -17,7 +17,7 @@ export namespace workbench {
 
 struct FilesOptions {
     std::filesystem::path    directory;  // the plugins inside it
-    std::vector<std::string> held;       // the endings of the files another domain has
+    std::function<bool(std::string_view path)> held = {};    // whether a file, by its path in its plugin, is another domain's
     bool bytes = false;                  // a file that is no text (a picture) is a source too
     // The directory is a set of its own: a plugin the texts bring runs at once, one they leave out whole is taken away. (Else
     // a person enables the one, and removes the other.)

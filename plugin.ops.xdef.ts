@@ -11,7 +11,7 @@ export default defineOps({
   module: "workbench",
   partition: "plugin_catalog",
   namespace: "workbench::plugin_catalog",
-  doc: "Plugins designed while they run, one or all an interface is made of: their files are the sources — `plugin.sources` lists them, `props` of one gives its text and the request that writes it — and an edit (`plugin.edit`) is put in by reloading the plugin with its state kept, or refused with nothing changed when it does not load. Its history is the design's: `plugin.history.commit` keeps the files as they are, `branch`, `switch`, `revert`, `diff`, `merge` and `tag` as for any design. An agent's edit makes it the plugin's author: its operations do no more than that agent may. Of several plugins each file's path begins with its plugin's folder (`bar/ui/bar.view.xdef.ts`), and a new plugin comes whole in one edit, its manifest and every file it names.",
+  doc: "Plugins designed while they run, one or all an interface is made of: their files are the sources — `plugin.sources` lists them, `props` of one gives its text and the request that writes it — and an edit (`plugin.edit`) is put in by reloading the plugin with its state kept, or refused with nothing changed when it does not load. Its history is the design's: `plugin.history.commit` keeps the files as they are, `branch`, `switch`, `revert`, `diff`, `merge` and `tag` as for any design. An agent's edit makes it the plugin's author: its operations do no more than that agent may. Of several plugins each file's path begins with its plugin's folder (`bar/ui/bar.ts`), and a new plugin comes whole in one edit, its manifest and every file it names.",
   generated: "src/catalog",
   tasks: [
     {
@@ -30,8 +30,8 @@ export default defineOps({
           op: "plugin.edit",
           why: "a note",
           files: {
-            "note/note.app.xdef.ts": 'import { defineApp } from "omui/define";\nexport default defineApp({ name: "note", summary: "A note", version: "0.1.0", places: { cards: [{ id: "note", view: "ui/note.view.xdef.ts" }] }, effects: ["read"] });\n',
-            "note/ui/note.view.xdef.ts": 'import { defineView } from "openmui/define";\nexport default defineView({ omui: "0.1", view: { name: "note", root: { type: "text", id: "note.text", props: { text: "Buy bread" } } } });\n',
+            "note/note.app.xdef.ts": 'import { defineApp } from "omui/define";\nexport default defineApp({ name: "note", summary: "A note", version: "0.1.0", places: { cards: [{ id: "note", view: "ui/note.ts" }] }, effects: ["read"] });\n',
+            "note/ui/note.ts": 'import { text, view } from "openmui";\nexport default view("note", text({ id: "note.text", text: "Buy bread" }));\n',
           },
         },
       ],
@@ -52,7 +52,7 @@ export default defineOps({
       effect: "reversible",
       summary: "Writes one of the plugin's files (or several at once) and reloads the plugin, its state kept — or, when it does not load, puts the file back and says why, nothing changed. The editor becomes its author",
       params: [
-        { name: "path", type: "string", doc: "the file, inside the plugin's directory (ui/notes.view.xdef.ts)", optional: true },
+        { name: "path", type: "string", doc: "the file, inside the plugin's directory (ui/notes.ts)", optional: true },
         { name: "text", type: "string", doc: "its whole new text; null takes the file out; {\"base64\": …} where its bytes are no text (a picture)", optional: true },
         { name: "find", type: "string", doc: "one stretch of the file's text, there exactly once, put anew by `put` (in place of `text`; its line breaks are kept); several stretches: `files`", optional: true },
         { name: "put", type: "string", doc: "what stands where `find` was", optional: true },

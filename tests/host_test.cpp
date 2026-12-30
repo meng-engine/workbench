@@ -261,9 +261,9 @@ operation("reach.look", () => { const said = request({ op: "poster.set", at: "sk
         // One whose views are another product's alone has nothing to do here; its code would have.
         workbench::PluginHost here({.gives = {"studio@1"}});
         workbench::Manifest strip = manifest("strip"), ribbon = manifest("ribbon"), both = manifest("both");
-        strip.interfaces = {"desk@1"}, strip.desk = {{.place = "bar", .id = "strip", .view = "strip.view.xdef.ts"}};
-        ribbon.interfaces = {"studio@1"}, ribbon.bar = "ribbon.view.xdef.ts";
-        both = strip, both.name = "both", both.cards = {{.id = "strip", .view = "strip.view.xdef.ts"}};
+        strip.interfaces = {"desk@1"}, strip.desk = {{.place = "bar", .id = "strip", .view = "strip.ts"}};
+        ribbon.interfaces = {"studio@1"}, ribbon.bar = "ribbon.ts";
+        both = strip, both.name = "both", both.cards = {{.id = "strip", .view = "strip.ts"}};
         for (const auto& each : {strip, ribbon, both}) here.add_builtin(each, make);
         const auto elsewhere = here.enable("strip");
         expect(!elsewhere && elsewhere.error().contains("a desktop")) << (elsewhere ? "" : elsewhere.error());
@@ -278,7 +278,7 @@ operation("reach.look", () => { const said = request({ op: "poster.set", at: "sk
             std::filesystem::create_directories(directory / name);
             const std::string manifest = std::format(
                 "import {{ defineApp }} from \"omui/define\";\nexport default defineApp({{ name: \"{0}\", version: \"{1}\", needs: {{ apps: [{2}] }},\n"
-                "  places: {{ cards: [{{ id: \"{0}\", view: \"card.view.xdef.ts\" }}] }} }});\n",
+                "  places: {{ cards: [{{ id: \"{0}\", view: \"card.ts\" }}] }} }});\n",
                 name, version, requires_);
             (void)mcpplibs::os::fs::write_atomic(directory / name / "it.app.xdef.ts", manifest);
         };

@@ -223,6 +223,27 @@ static UTest cases{"workbench.view.acts_layer", [] {
         expect(role["agent:bo"] == none["agent:bo"]) << role["agent:bo"] << " | " << none["agent:bo"];
     };
 
+    "a name that was looked for past the edge comes along with its pointer: it stands beside it again"_test = [] {
+        Headless h(HeadlessOptions{.size = {520, 320}, .fonts = &fonts()});
+        Signal<float> away{700.0f};
+        h.mount(agent_presence_slot, agent_presence({.id = "presence"}));
+        h.mount("main", box({.id = "page", .width = 520, .height = 320}, {box({.id = "thing", .width = 40, .height = 30, .translate_x = away})}));
+        (void)h.settle();
+        h.runtime().kernel_books().presence->point("agent:ada", meng::agent::Pointed{.target = {"ui", "main/thing"}, .place = {.at = {10, 10}, .count = 2}, .time = {}, .doing = {}}, h.now().count());
+        for (int frame = 0; frame < 90; ++frame) (void)h.step();
+        away.set(200);
+        for (int frame = 0; frame < 90; ++frame) (void)h.step();
+        // Where the outline of what a part draws begins.
+        const auto vectors = h.svg();
+        const std::string svg = vectors ? vectors->svg : std::string();
+        const auto left_of = [&](std::string_view part) {
+            const std::size_t at = svg.find(part), x = at == std::string::npos ? at : svg.find("d=\"M", at);
+            return x == std::string::npos ? -1.0 : std::strtod(svg.c_str() + x + 4, nullptr);
+        };
+        const double name = left_of(R"(data-part-id="agent:ada|pointer")");
+        expect(name > 205 && name < 260) << name;
+    };
+
     "where a person wants less motion, everyone is marked and nothing moves"_test = [] {
         Page less("full");
         less.h.runtime().set_reduce_motion(true);

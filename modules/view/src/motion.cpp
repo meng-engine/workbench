@@ -81,6 +81,9 @@ void paint_trail(mrender::DisplayList& out, std::span<const hanim::TrailPoint> b
 }
 
 
+// Whether a place is within the layer. What stands beside one that is not goes to the layer's edge, and comes along with it.
+bool in_view(const PaintContext& ctx, Point at) { return at.x >= 0 && at.y >= 0 && at.x <= ctx.size.width && at.y <= ctx.size.height; }
+
 }  // namespace
 
 void show_acts() {
@@ -186,7 +189,7 @@ void Motion::paint_one(const Frame& frame, const AgentPresenceState& now, Shown&
             ctx.part({.role = "trail", .id = now.actor, .kind = mrender::PartKind::content}, [&] {
                 if (travel.trail == "shadow" || travel.trail == "both")
                     for (std::size_t index = seen.trail.size() * 3 / 4; index > 0; index -= std::min<std::size_t>(index, seen.trail.size() / 4))
-                        paint_figure(ctx.list, th, style, ink, point_of(seen.trail[index].at), seen.hand, there * 0.4f * static_cast<float>(seen.trail[index].left), 0);
+                        paint_figure(ctx, style, ink, point_of(seen.trail[index].at), seen.hand, there * 0.4f * static_cast<float>(seen.trail[index].left), 0);
                 if (travel.trail == "line" || travel.trail == "both") paint_trail(ctx.list, seen.trail, ink, travel.width, there);
             });
         // At rest it becomes a dot at a place, and leaves a whole thing to the corners round it. One at work is not at rest.
@@ -214,7 +217,7 @@ void Motion::paint_one(const Frame& frame, const AgentPresenceState& now, Shown&
         }
         if (!whole || gone < 1)
             ctx.part({.role = "pointer", .id = now.actor, .allocation = figure},
-                     [&] { paint_figure(ctx.list, th, style, ink, at, seen.hand, whole ? there * (1 - gone) : there, whole ? 0.0f : gone); });
+                     [&] { paint_figure(ctx, style, ink, at, seen.hand, whole ? there * (1 - gone) : there, whole ? 0.0f : gone); });
 
         // Its name goes beside it; where it stands is looked for once it is still, and it goes there without a jump.
         if (!label.hidden && (whole || gone < 1)) {
@@ -223,7 +226,7 @@ void Motion::paint_one(const Frame& frame, const AgentPresenceState& now, Shown&
             const Size size = name_size(ctx, shown.label, pointing_words(said));
             const hanim::Vec2 beside_it{style.figure.box.width - style.figure.hot.x - 2.0, style.figure.box.height - style.figure.hot.y + 1.0};
             const bool rested = whole && gone >= 1;
-            if (seen.under_way) {
+            if (seen.under_way || !in_view(ctx, at)) {
                 shown.still.reset(), shown.stands = beside_it;
             } else if (const std::pair still{seen.since, rested}; shown.still != still) {
                 // Where it went along with the pointer, unless that covers more than another side; rested, beside the whole thing.
@@ -301,11 +304,14 @@ void Motion::paint_words(const Frame& frame, const AgentPresenceState& now, Show
         // Under the pointer's name, or where it covers least: found once, so that it stays as the name settles.
         const Point stood{seen.box.x, seen.box.y};
         const MarkFigure& figure = th.mark("pointer", now.actor).figure;
-        const Rect under = within(ctx, stood.x + figure.box.width - figure.hot.x - 2, stood.y + figure.box.height - figure.hot.y + 24, found->size);
-        const Rect pill = beside(ctx, {stood.x - 2, stood.y - 2, 16, 20}, found->size, &taken, layer.words(), &under);
-        found->stands = {pill.x - stood.x, pill.y - stood.y};
+        found->stands = {figure.box.width - figure.hot.x - 2, figure.box.height - figure.hot.y + 24};
+        if (in_view(ctx, stood)) {
+            const Rect under = within(ctx, stood.x + found->stands.x, stood.y + found->stands.y, found->size);
+            const Rect pill = beside(ctx, {stood.x - 2, stood.y - 2, 16, 20}, found->size, &taken, layer.words(), &under);
+            found->stands = {pill.x - stood.x, pill.y - stood.y};
+        }
     }
-    const Rect pill{seen.box.x + found->stands.x, seen.box.y + found->stands.y, found->size.width, found->size.height};
+    const Rect pill = within(ctx, seen.box.x + found->stands.x, seen.box.y + found->stands.y, found->size);
     taken.push_back(pill);
     ctx.part({.role = "act", .id = std::format("{}|{}|{}", now.actor, seen.act, seen.index), .allocation = pill, .kind = mrender::PartKind::box}, [&] {
         with_pose(ctx.list, seen.look.pose, pill.center(), [&] {
